@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a12">
+  <meta name="description" content="Nexus Client — клиентский Minecraft Java Edition мод на Fabric. Поддержка 1.21.4 и 1.21.11.">
+  <title>Nexus Client — Играй по-своему</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Nexus Client — главная">
+      <span class="brand-mark">N<span>✦</span></span><span>NEXUS<span class="brand-light">CLIENT</span></span>
+    </a>
+    <button class="menu-toggle" aria-label="Открыть меню" aria-expanded="false">☰</button>
+    <nav class="nav">
+      <a href="#features">Возможности</a><a href="#versions">Версии</a><a href="#about">О клиенте</a><a href="#faq">FAQ</a>
+    </nav>
+    <a class="nav-cta" href="#download">Скачать <span>↗</span></a>
+  </header>
+
+  <main id="home">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse-dot"></span> MINECRAFT JAVA EDITION · FABRIC</div>
+        <h1>ТВОЯ ИГРА.<br><span>ТВОИ ПРАВИЛА.</span></h1>
+        <p class="hero-text">Nexus Client — собственный клиентский мод для Minecraft. Настраивай игровой интерфейс, собирай удобный набор функций и играй в своём стиле.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#download"><span>↓</span> Скачать клиент</a>
+          <a class="button secondary" href="https://github.com/NexusProject010/nexus-client" target="_blank" rel="noopener">Исходный код ↗</a>
+        </div>
+        <div class="hero-meta"><span>● Windows 10/11</span><span>● Java Edition</span><span>● Fabric</span></div>
+      </div>
+      <div class="hero-art" aria-label="Декоративная панель Nexus Client">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="float-chip chip-top"><span class="tiny-icon">✦</span> NEXUS <b>CLIENT</b></div>
+        <div class="client-window">
+          <div class="window-head"><div class="window-logo">N</div><div><b>NEXUS</b><small>CLIENT SETTINGS</small></div><span class="window-dots">•••</span></div>
+          <div class="window-tabs"><span class="active">◈ Visuals</span><span>⌘ HUD</span><span>⚙ General</span></div>
+          <div class="setting"><span><i>◉</i> Custom HUD</span><b class="toggle on"></b></div>
+          <div class="setting"><span><i>✧</i> Visual effects</span><b class="toggle on"></b></div>
+          <div class="setting"><span><i>⌖</i> Crosshair</span><b class="toggle"></b></div>
+          <div class="setting"><span><i>☼</i> Brightness</span><b class="slider"><em></em></b></div>
+          <div class="window-foot"><span class="status-dot"></span> READY FOR YOUR NEXT SESSION</div>
+        </div>
+        <div class="float-chip chip-bottom">✧ <b>MAKE IT YOURS</b></div>
+      </div>
+      <a class="scroll-hint" href="#features">ЛИСТАЙ НИЖЕ <span>↓</span></a>
+    </section>
+
+    <section class="stats wrap">
+      <div><strong>2</strong><span>версии Minecraft</span></div><div><strong>FABRIC</strong><span>мод-платформа</span></div><div><strong>∞</strong><span>идей для развития</span></div>
+    </section>
+
+    <section class="section wrap" id="features">
+      <div class="section-heading"><div><div class="eyebrow">ПОЧЕМУ NEXUS</div><h2>БОЛЬШЕ КОНТРОЛЯ.<br><span>МЕНЬШЕ ЛИШНЕГО.</span></h2></div><p>Мы создаём клиент, который будет развиваться вместе с игроками. Вот направления, над которыми строится Nexus.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card feature-large"><div class="feature-icon">◈</div><span class="card-tag">CUSTOMIZATION</span><h3>Настройка под себя</h3><p>Продуманный интерфейс и гибкая система настроек — основа будущего клиента.</p><div class="card-decoration">N</div></article>
+        <article class="feature-card"><div class="feature-icon">⌖</div><span class="card-tag">HUD</span><h3>Удобный HUD</h3><p>Планируемые элементы интерфейса, которые помогут держать важное под рукой.</p></article>
+        <article class="feature-card"><div class="feature-icon">✧</div><span class="card-tag">VISUALS</span><h3>Визуальные эффекты</h3><p>Развитие визуальных настроек и персонального оформления игры.</p></article>
+        <article class="feature-card"><div class="feature-icon">⚡</div><span class="card-tag">LIGHTWEIGHT</span><h3>Лёгкая основа</h3><p>Клиентский Fabric-мод без необходимости менять сервер.</p></article>
+      </div>
+      <p class="roadmap-note"><span>ⓘ</span> Часть функций находится в разработке. Список будет обновляться по мере выхода новых версий.</p>
+    </section>
+
+    <section class="version-section" id="versions"><div class="wrap">
+      <div class="section-heading"><div><div class="eyebrow">СОВМЕСТИМОСТЬ</div><h2>ВЫБЕРИ СВОЮ<br><span>ВЕРСИЮ ИГРЫ.</span></h2></div><p>Для каждой версии Minecraft собирается отдельный файл мода. Не устанавливай JAR от другой версии.</p></div>
+      <div class="version-grid">
+        <article class="version-card"><div class="version-top"><span class="version-label">MINECRAFT JAVA</span><span class="version-number">01</span></div><h3>1.21.4</h3><p>Отдельная сборка Nexus Client для Minecraft 1.21.4.</p><div class="version-bottom"><span class="version-status">FABRIC · JDK 21</span><a href="#download">Подробнее ↗</a></div></article>
+        <article class="version-card highlighted"><div class="version-top"><span class="version-label">MINECRAFT JAVA</span><span class="version-number">02</span></div><h3>1.21.11</h3><p>Отдельная сборка Nexus Client для Minecraft 1.21.11.</p><div class="version-bottom"><span class="version-status">FABRIC · JDK 21</span><a href="#download">Подробнее ↗</a></div></article>
+      </div>
+    </div></section>
+
+    <section class="download-section wrap" id="download">
+      <div class="download-box"><div class="download-glow"></div><div class="eyebrow"><span class="pulse-dot"></span> ПРИСОЕДИНЯЙСЯ К NEXUS</div><h2>ГОТОВ СОЗДАТЬ<br><span>СВОЙ СТИЛЬ?</span></h2><p>Исходный код проекта уже доступен на GitHub. Готовые JAR-файлы появятся здесь после публикации релиза.</p>
+        <div class="download-actions"><a class="button primary" href="https://github.com/NexusProject010/nexus-client/releases" target="_blank" rel="noopener">Открыть загрузки ↗</a><a class="button secondary" href="https://github.com/NexusProject010/nexus-client" target="_blank" rel="noopener">GitHub проекта ↗</a></div>
+        <div class="download-foot">БЕСПЛАТНЫЙ ПРОЕКТ · OPEN SOURCE</div>
+      </div>
+    </section>
+
+    <section class="section wrap faq-section" id="faq"><div class="section-heading"><div><div class="eyebrow">ЕСТЬ ВОПРОСЫ?</div><h2>FAQ<span>.</span></h2></div><p>Коротко о главном перед установкой Nexus Client.</p></div>
+      <div class="faq-list">
+        <details><summary>Это отдельный лаунчер Minecraft? <span>＋</span></summary><p>Нет. Nexus Client сейчас разрабатывается как клиентский мод для Minecraft Java Edition на Fabric, а не как самостоятельный лаунчер.</p></details>
+        <details><summary>Какие версии поддерживаются? <span>＋</span></summary><p>Проект содержит отдельные сборки для Minecraft Java 1.21.4 и 1.21.11.</p></details>
+        <details><summary>Можно ли использовать его на сервере? <span>＋</span></summary><p>Клиентские моды обычно устанавливаются только у игрока. Совместимость конкретных функций зависит от реализации и правил сервера.</p></details>
+        <details><summary>Где скачать готовый JAR? <span>＋</span></summary><p>Когда появится опубликованный релиз, он будет доступен на странице Releases проекта GitHub. Не скачивай случайные файлы с посторонних сайтов.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="footer wrap"><a class="brand" href="#home"><span class="brand-mark">N<span>✦</span></span><span>NEXUS<span class="brand-light">CLIENT</span></span></a><span>© 2026 NEXUS CLIENT. НЕОФИЦИАЛЬНЫЙ ПРОЕКТ ДЛЯ MINECRAFT.</span><a href="https://github.com/NexusProject010/nexus-client" target="_blank" rel="noopener">GITHUB ↗</a></footer>
+  <script src="script.js"></script>
+</body>
+</html>
