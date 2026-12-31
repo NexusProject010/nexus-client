@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "nexusclient",
+  "version": "${version}",
+  "name": "Nexus Client",
+  "description": "Nexus Client for Minecraft Java Edition 1.21.11.",
+  "authors": ["NexusProject010"],
+  "contact": {
+    "homepage": "https://github.com/NexusProject010/nexus-client",
+    "sources": "https://github.com/NexusProject010/nexus-client"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.nexusclient.NexusClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

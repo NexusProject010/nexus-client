@@ -1,0 +1,8 @@
+plugins {
+    id 'base'
+}
+
+allprojects {
+    group = 'com.nexusclient'
+    version = '0.1.0'
+}
