@@ -87,3 +87,4 @@ This branch is still being validated by GitHub Actions and is not yet merged int
 - Low Durability Warning: warns when the held item or equipped armor reaches 15% durability or less.
 
 These three HUD modules have individual persistent toggles in the HUD category. They are implemented in both supported source sets; live in-game behavior still needs manual verification.
+- Target HUD: displays the name and live health bar of a living entity under the crosshair; toggleable and persistent in HUD settings.
