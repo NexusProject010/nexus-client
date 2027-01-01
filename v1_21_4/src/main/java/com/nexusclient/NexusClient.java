@@ -41,6 +41,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean effectsHudEnabled = true;
     private static boolean durabilityHudEnabled = true;
     private static boolean heldItemHudEnabled = true;
+    private static boolean crosshairAccentEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -63,6 +64,7 @@ public final class NexusClient implements ClientModInitializer {
             effectsHudEnabled = Boolean.parseBoolean(properties.getProperty("effectsHud", "true"));
             durabilityHudEnabled = Boolean.parseBoolean(properties.getProperty("durabilityHud", "true"));
             heldItemHudEnabled = Boolean.parseBoolean(properties.getProperty("heldItemHud", "true"));
+            crosshairAccentEnabled = Boolean.parseBoolean(properties.getProperty("crosshairAccent", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -79,6 +81,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("effectsHud", Boolean.toString(effectsHudEnabled));
         properties.setProperty("durabilityHud", Boolean.toString(durabilityHudEnabled));
         properties.setProperty("heldItemHud", Boolean.toString(heldItemHudEnabled));
+        properties.setProperty("crosshairAccent", Boolean.toString(crosshairAccentEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -113,6 +116,7 @@ public final class NexusClient implements ClientModInitializer {
             if (effectsHudEnabled) renderEffectsHud(client, context);
             if (durabilityHudEnabled) renderDurabilityHud(client, context);
             if (heldItemHudEnabled) renderHeldItemHud(client, context);
+            if (crosshairAccentEnabled) renderCrosshairAccent(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -128,6 +132,22 @@ public final class NexusClient implements ClientModInitializer {
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderCrosshairAccent(MinecraftClient client, DrawContext context) {
+        int centerX = client.getWindow().getScaledWidth() / 2;
+        int centerY = client.getWindow().getScaledHeight() / 2;
+        int color = 0xFF55D6BE;
+        // Thin outlined segments keep the accent readable over bright and dark scenes.
+        context.fill(centerX - 1, centerY - 8, centerX + 1, centerY - 3, 0xD9000000);
+        context.fill(centerX - 1, centerY + 3, centerX + 1, centerY + 8, 0xD9000000);
+        context.fill(centerX - 8, centerY - 1, centerX - 3, centerY + 1, 0xD9000000);
+        context.fill(centerX + 3, centerY - 1, centerX + 8, centerY + 1, 0xD9000000);
+        context.fill(centerX, centerY - 7, centerX + 1, centerY - 3, color);
+        context.fill(centerX, centerY + 3, centerX + 1, centerY + 7, color);
+        context.fill(centerX - 7, centerY, centerX - 3, centerY + 1, color);
+        context.fill(centerX + 3, centerY, centerX + 7, centerY + 1, color);
+        context.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, 0xFFFFFFFF);
     }
 
     private static void renderStatusIsland(MinecraftClient client, DrawContext context) {
@@ -359,6 +379,7 @@ public final class NexusClient implements ClientModInitializer {
         EFFECTS_HUD("Active Effects HUD", "", true, Group.HUD),
         DURABILITY_HUD("Armor Durability HUD", "", true, Group.HUD),
         HELD_ITEM_HUD("Held Item Durability HUD", "", true, Group.HUD),
+        CROSSHAIR_ACCENT("Custom Crosshair Accent", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -396,7 +417,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -419,6 +440,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == EFFECTS_HUD) return effectsHudEnabled ? "ON" : "OFF";
             if (this == DURABILITY_HUD) return durabilityHudEnabled ? "ON" : "OFF";
             if (this == HELD_ITEM_HUD) return heldItemHudEnabled ? "ON" : "OFF";
+            if (this == CROSSHAIR_ACCENT) return crosshairAccentEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -443,6 +465,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == EFFECTS_HUD) { effectsHudEnabled = !effectsHudEnabled; saveConfig(); return; }
             if (this == DURABILITY_HUD) { durabilityHudEnabled = !durabilityHudEnabled; saveConfig(); return; }
             if (this == HELD_ITEM_HUD) { heldItemHudEnabled = !heldItemHudEnabled; saveConfig(); return; }
+            if (this == CROSSHAIR_ACCENT) { crosshairAccentEnabled = !crosshairAccentEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
