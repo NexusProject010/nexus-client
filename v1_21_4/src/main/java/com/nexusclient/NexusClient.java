@@ -339,7 +339,7 @@ public final class NexusClient implements ClientModInitializer {
         int y = client.getWindow().getScaledHeight() / 2 + 14;
         int left = centerX - 22;
         int color = progress >= 0.99f ? accentColor() : progress >= 0.65f ? 0xFFFFB65C : 0xFFE86B78;
-        context.fill(left - 2, y - 2, left + 46, y + 5, 0xB8101724);
+        context.fill(left - 2, y - 2, left + 46, y + 5, hudPanelBackgroundColor());
         context.fill(left, y, left + 42, y + 3, 0xFF344154);
         int fill = Math.round(42 * progress);
         if (fill > 0) context.fill(left, y, left + fill, y + 3, color);
@@ -368,9 +368,9 @@ public final class NexusClient implements ClientModInitializer {
         int screenWidth = client.getWindow().getScaledWidth();
         int x = screenWidth / 2 - 145;
         int y = 7;
-        context.fill(x + 9, y, x + 281, y + 31, 0xE8101724);
-        context.fill(x + 3, y + 5, x + 287, y + 26, 0xE8101724);
-        context.fill(x + 9, y + 1, x + 281, y + 30, 0xE8101724);
+        context.fill(x + 9, y, x + 281, y + 31, hudPanelBackgroundColor());
+        context.fill(x + 3, y + 5, x + 287, y + 26, hudPanelBackgroundColor());
+        context.fill(x + 9, y + 1, x + 281, y + 30, hudPanelBackgroundColor());
         int fps = client.getCurrentFps();
         int ping = -1;
         try {
@@ -433,7 +433,7 @@ public final class NexusClient implements ClientModInitializer {
                 String level = amplifier > 0 ? " " + (amplifier + 1) : "";
                 String line = label + level + "  " + time;
                 int width = Math.min(148, client.textRenderer.getWidth(line) + 12);
-                context.fill(x + 154 - width, y + row * 17 - 2, x + 154, y + row * 17 + 13, 0xB8101724);
+                context.fill(x + 154 - width, y + row * 17 - 2, x + 154, y + row * 17 + 13, hudPanelBackgroundColor());
                 context.drawText(client.textRenderer, line, x + 160 - width, y + row * 17, 0xFFE8EEF7, true);
                 row++;
             }
@@ -453,7 +453,7 @@ public final class NexusClient implements ClientModInitializer {
             int y = client.getWindow().getScaledHeight() - 54;
             float ratio = remaining / (float) maxDamage;
             int color = ratio > 0.5f ? accentColor() : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
-            context.fill(x - 4, y - 4, x + 184, y + 17, 0xB8101724);
+            context.fill(x - 4, y - 4, x + 184, y + 17, hudPanelBackgroundColor());
             context.drawText(client.textRenderer, itemName + "  " + remaining + " / " + maxDamage,
                 x, y, 0xFFE8EEF7, true);
             context.fill(x, y + 11, x + 176, y + 14, 0xFF344154);
@@ -479,7 +479,7 @@ public final class NexusClient implements ClientModInitializer {
                 String label = "ARMOR " + remaining + " / " + maxDamage;
                 int x = screenWidth - 142;
                 int yy = y + row * 18;
-                context.fill(x - 5, yy - 3, screenWidth - 8, yy + 13, 0xB8101724);
+                context.fill(x - 5, yy - 3, screenWidth - 8, yy + 13, hudPanelBackgroundColor());
                 context.drawText(client.textRenderer, label, x, yy, 0xFFE8EEF7, true);
                 int color = ratio > 0.5f ? accentColor() : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
                 context.fill(x, yy + 10, screenWidth - 14, yy + 12, 0xFF344154);
@@ -496,7 +496,7 @@ public final class NexusClient implements ClientModInitializer {
         String direction = directions[index];
         int x = client.getWindow().getScaledWidth() - 76;
         int y = 8;
-        context.fill(x - 8, y - 5, x + 66, y + 22, 0xB8101724);
+        context.fill(x - 8, y - 5, x + 66, y + 22, hudPanelBackgroundColor());
         context.fill(x - 8, y - 5, x + 66, y - 4, accentColor());
         context.drawText(client.textRenderer, "FACING", x, y, 0xFF8494AA, false);
         int color = direction.equals("N") ? 0xFFFF777F : 0xFFE8EEF7;
@@ -510,7 +510,7 @@ public final class NexusClient implements ClientModInitializer {
         float maxHealth = Math.max(1.0f, client.player.getMaxHealth());
         int food = client.player.getHungerManager().getFoodLevel();
         int armor = client.player.getArmor();
-        context.fill(x - 4, y - 5, x + 278, y + 25, 0xB8101724);
+        context.fill(x - 4, y - 5, x + 278, y + 25, hudPanelBackgroundColor());
         context.fill(x - 4, y - 5, x + 278, y - 4, accentColor());
         drawStatusMeter(client, context, "HP", String.format(java.util.Locale.ROOT, "%.0f", health),
             health / maxHealth, x, y, 0xFFE86B78);
