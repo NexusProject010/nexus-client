@@ -40,6 +40,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean keystrokesHudEnabled = true;
     private static boolean effectsHudEnabled = true;
     private static boolean durabilityHudEnabled = true;
+    private static boolean heldItemHudEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -61,6 +62,7 @@ public final class NexusClient implements ClientModInitializer {
             keystrokesHudEnabled = Boolean.parseBoolean(properties.getProperty("keystrokesHud", "true"));
             effectsHudEnabled = Boolean.parseBoolean(properties.getProperty("effectsHud", "true"));
             durabilityHudEnabled = Boolean.parseBoolean(properties.getProperty("durabilityHud", "true"));
+            heldItemHudEnabled = Boolean.parseBoolean(properties.getProperty("heldItemHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -76,6 +78,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("keystrokesHud", Boolean.toString(keystrokesHudEnabled));
         properties.setProperty("effectsHud", Boolean.toString(effectsHudEnabled));
         properties.setProperty("durabilityHud", Boolean.toString(durabilityHudEnabled));
+        properties.setProperty("heldItemHud", Boolean.toString(heldItemHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -109,6 +112,7 @@ public final class NexusClient implements ClientModInitializer {
             if (keystrokesHudEnabled) renderKeystrokesHud(client, context);
             if (effectsHudEnabled) renderEffectsHud(client, context);
             if (durabilityHudEnabled) renderDurabilityHud(client, context);
+            if (heldItemHudEnabled) renderHeldItemHud(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -199,6 +203,27 @@ public final class NexusClient implements ClientModInitializer {
                 context.drawText(client.textRenderer, line, x + 160 - width, y + row * 17, 0xFFE8EEF7, true);
                 row++;
             }
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+    }
+
+    private static void renderHeldItemHud(MinecraftClient client, DrawContext context) {
+        try {
+            Object stack = client.player.getClass().getMethod("getMainHandStack").invoke(client.player);
+            int maxDamage = ((Number) stack.getClass().getMethod("getMaxDamage").invoke(stack)).intValue();
+            if (maxDamage <= 0) return;
+            int damage = ((Number) stack.getClass().getMethod("getDamage").invoke(stack)).intValue();
+            int remaining = Math.max(0, maxDamage - damage);
+            Object name = stack.getClass().getMethod("getName").invoke(stack);
+            String itemName = String.valueOf(name.getClass().getMethod("getString").invoke(name));
+            int x = 8;
+            int y = client.getWindow().getScaledHeight() - 54;
+            float ratio = remaining / (float) maxDamage;
+            int color = ratio > 0.5f ? 0xFF55D6BE : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
+            context.fill(x - 4, y - 4, x + 184, y + 17, 0xB8101724);
+            context.drawText(client.textRenderer, itemName + "  " + remaining + " / " + maxDamage,
+                x, y, 0xFFE8EEF7, true);
+            context.fill(x, y + 11, x + 176, y + 14, 0xFF344154);
+            context.fill(x, y + 11, x + Math.round(176 * ratio), y + 14, color);
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
     }
 
@@ -333,6 +358,7 @@ public final class NexusClient implements ClientModInitializer {
         KEYSTROKES_HUD("WASD / Jump Keystrokes HUD", "", true, Group.HUD),
         EFFECTS_HUD("Active Effects HUD", "", true, Group.HUD),
         DURABILITY_HUD("Armor Durability HUD", "", true, Group.HUD),
+        HELD_ITEM_HUD("Held Item Durability HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -370,7 +396,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -392,6 +418,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == KEYSTROKES_HUD) return keystrokesHudEnabled ? "ON" : "OFF";
             if (this == EFFECTS_HUD) return effectsHudEnabled ? "ON" : "OFF";
             if (this == DURABILITY_HUD) return durabilityHudEnabled ? "ON" : "OFF";
+            if (this == HELD_ITEM_HUD) return heldItemHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -415,6 +442,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == KEYSTROKES_HUD) { keystrokesHudEnabled = !keystrokesHudEnabled; saveConfig(); return; }
             if (this == EFFECTS_HUD) { effectsHudEnabled = !effectsHudEnabled; saveConfig(); return; }
             if (this == DURABILITY_HUD) { durabilityHudEnabled = !durabilityHudEnabled; saveConfig(); return; }
+            if (this == HELD_ITEM_HUD) { heldItemHudEnabled = !heldItemHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
