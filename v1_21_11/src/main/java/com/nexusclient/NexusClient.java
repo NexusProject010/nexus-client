@@ -640,6 +640,21 @@ public final class NexusClient implements ClientModInitializer {
             int maxScroll = Math.max(0, rows * (CARD_HEIGHT + CARD_GAP) - (viewportBottom - viewportTop));
             scroll = Math.max(0, Math.min(scroll, maxScroll));
 
+            if (visible.isEmpty()) {
+                String emptyTitle = activeOnly ? "NO ACTIVE MODULES" : "NO MATCHING MODULES";
+                String emptyHint = searchQuery.isEmpty()
+                    ? "Enable a module or switch back to ALL."
+                    : "Try a different search or clear the current query.";
+                int centerX = contentX + contentWidth / 2;
+                int centerY = viewportTop + (viewportBottom - viewportTop) / 2;
+                fill(context, centerX - 118, centerY - 31, centerX + 118, centerY + 31, 0xFF171F2B);
+                fill(context, centerX - 118, centerY - 31, centerX + 118, centerY - 30, 0xFF34465B);
+                context.drawText(textRenderer, emptyTitle,
+                    centerX - textRenderer.getWidth(emptyTitle) / 2, centerY - 13, 0xFFE6ECF4, false);
+                context.drawText(textRenderer, emptyHint,
+                    centerX - textRenderer.getWidth(emptyHint) / 2, centerY + 6, 0xFF8293A9, false);
+            }
+
             for (int i = 0; i < visible.size(); i++) {
                 OptionModule module = visible.get(i);
                 int column = i % columns;
@@ -767,8 +782,10 @@ public final class NexusClient implements ClientModInitializer {
             List<OptionModule> result = new ArrayList<>();
             String query = searchQuery.toLowerCase(java.util.Locale.ROOT).trim();
             for (OptionModule module : OptionModule.values()) {
+                String label = module.label.toLowerCase(java.util.Locale.ROOT);
+                String description = moduleDescription(module).toLowerCase(java.util.Locale.ROOT);
                 boolean matchesText = query.isEmpty() ? module.group == selected
-                    : module.label.toLowerCase(java.util.Locale.ROOT).contains(query)
+                    : label.contains(query) || description.contains(query)
                         || module.group.name().toLowerCase(java.util.Locale.ROOT).contains(query);
                 boolean enabled = "ON".equals(module.displayValue(MinecraftClient.getInstance()));
                 if (matchesText && (!activeOnly || enabled)) result.add(module);
