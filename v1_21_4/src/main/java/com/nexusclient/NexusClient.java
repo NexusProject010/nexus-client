@@ -54,6 +54,10 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean optimizationEnabled = false;
     private static int accentThemeIndex = 0;
     private static int hudPanelOpacityIndex = 2;
+    private static int hudScaleIndex = 2;
+    private static final int[] HUD_SCALE_PERCENT = {75, 85, 100, 115, 125};
+    private static String hudScaleLabel() { return HUD_SCALE_PERCENT[Math.floorMod(hudScaleIndex, HUD_SCALE_PERCENT.length)] + "%"; }
+    private static float hudScaleFactor() { return HUD_SCALE_PERCENT[Math.floorMod(hudScaleIndex, HUD_SCALE_PERCENT.length)] / 100.0f; }
     private static final int[] HUD_PANEL_ALPHA = {0x80, 0xA0, 0xC0, 0xE0};
     private static final String[] HUD_PANEL_OPACITY_LABELS = {"50%", "63%", "75%", "88%"};
     private static int hudPanelBackgroundColor() { return (HUD_PANEL_ALPHA[Math.floorMod(hudPanelOpacityIndex, HUD_PANEL_ALPHA.length)] << 24) | 0x00101724; }
@@ -97,6 +101,7 @@ public final class NexusClient implements ClientModInitializer {
             hitMarkerEnabled = Boolean.parseBoolean(properties.getProperty("hitMarker", "true"));
             accentThemeIndex = Math.floorMod(Integer.parseInt(properties.getProperty("accentTheme", "0")), ACCENT_THEME_NAMES.length);
             hudPanelOpacityIndex = Math.floorMod(Integer.parseInt(properties.getProperty("hudPanelOpacity", "2")), HUD_PANEL_ALPHA.length);
+            hudScaleIndex = Math.floorMod(Integer.parseInt(properties.getProperty("hudScale", "2")), HUD_SCALE_PERCENT.length);
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -122,6 +127,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("hitMarker", Boolean.toString(hitMarkerEnabled));
         properties.setProperty("accentTheme", Integer.toString(accentThemeIndex));
         properties.setProperty("hudPanelOpacity", Integer.toString(hudPanelOpacityIndex));
+        properties.setProperty("hudScale", Integer.toString(hudScaleIndex));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -149,6 +155,14 @@ public final class NexusClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.world == null || client.options.hudHidden) return;
+            context.getMatrices().push();
+            try {
+                float scale = hudScaleFactor();
+                float centerX = client.getWindow().getScaledWidth() / 2.0f;
+                float centerY = client.getWindow().getScaledHeight() / 2.0f;
+                context.getMatrices().translate(centerX, centerY, 0.0f);
+                context.getMatrices().scale(scale, scale, 1.0f);
+                context.getMatrices().translate(-centerX, -centerY, 0.0f);
             if (statusIslandEnabled) renderStatusIsland(client, context);
             if (playerStatusHudEnabled) renderPlayerStatusHud(client, context);
             if (compassHudEnabled) renderCompassHud(client, context);
@@ -175,6 +189,9 @@ public final class NexusClient implements ClientModInitializer {
                 String dimension = client.world.getRegistryKey().getValue().getPath().replace('_', ' ');
                 context.drawText(client.textRenderer, "BIOME  " + biome + "  /  " + dimension,
                     8, coordinatesHudEnabled ? 20 : 8, 0xFFB9C7D9, true);
+            }
+            } finally {
+                context.getMatrices().pop();
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
@@ -602,6 +619,7 @@ public final class NexusClient implements ClientModInitializer {
         HIT_MARKER("Hit Marker", "", true, Group.HUD),
         COLOR_THEME("Accent Color Theme", "", true, Group.QUALITY),
         HUD_PANEL_OPACITY("HUD Panel Opacity", "", true, Group.HUD),
+        HUD_SCALE("HUD Scale", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -639,7 +657,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == HUD_PANEL_OPACITY || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == HUD_PANEL_OPACITY || this == HUD_SCALE || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -671,6 +689,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == HIT_MARKER) return hitMarkerEnabled ? "ON" : "OFF";
             if (this == COLOR_THEME) return accentThemeName();
             if (this == HUD_PANEL_OPACITY) return hudPanelOpacityLabel();
+            if (this == HUD_SCALE) return hudScaleLabel();
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -704,6 +723,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == HIT_MARKER) { hitMarkerEnabled = !hitMarkerEnabled; saveConfig(); return; }
             if (this == COLOR_THEME) { accentThemeIndex = (accentThemeIndex + 1) % ACCENT_THEME_NAMES.length; saveConfig(); return; }
             if (this == HUD_PANEL_OPACITY) { hudPanelOpacityIndex = (hudPanelOpacityIndex + 1) % HUD_PANEL_ALPHA.length; saveConfig(); return; }
+            if (this == HUD_SCALE) { hudScaleIndex = (hudScaleIndex + 1) % HUD_SCALE_PERCENT.length; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -878,7 +898,7 @@ public final class NexusClient implements ClientModInitializer {
                 if (y + CARD_HEIGHT < viewportTop || y > viewportBottom) continue;
                 boolean available = module.supported(MinecraftClient.getInstance());
                 String state = module.displayValue(MinecraftClient.getInstance());
-                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY;
+                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY || module == OptionModule.HUD_SCALE;
                 boolean hover = mouseX >= x && mouseX <= x + cardWidth && mouseY >= y && mouseY <= y + CARD_HEIGHT
                     && mouseY >= viewportTop && mouseY <= viewportBottom;
                 fill(context, x, y, x + cardWidth, y + CARD_HEIGHT,
@@ -889,12 +909,12 @@ public final class NexusClient implements ClientModInitializer {
                     available ? 0xFFE6ECF4 : 0xFF78879A, false);
                 String description = moduleDescription(module);
                 context.drawText(textRenderer, description, x + 13, y + 27, 0xFF8798AD, false);
-                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : module == OptionModule.HUD_PANEL_OPACITY ? "OPACITY  ·  " + state : state) : "UNAVAILABLE";
+                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : module == OptionModule.HUD_PANEL_OPACITY ? "OPACITY  ·  " + state : module == OptionModule.HUD_SCALE ? "SCALE  ·  " + state : state) : "UNAVAILABLE";
                 context.drawText(textRenderer, status, x + 13, y + 49,
                     enabled ? accentColor() : 0xFF8292A7, false);
-                if (module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY) {
+                if (module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY || module == OptionModule.HUD_SCALE) {
                     fill(context, x + cardWidth - 38, y + 25, x + cardWidth - 20, y + 43, accentColor());
-                    fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, module == OptionModule.COLOR_THEME ? accentSoftColor() : hudPanelBackgroundColor());
+                    fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, module == OptionModule.COLOR_THEME ? accentSoftColor() : module == OptionModule.HUD_PANEL_OPACITY ? hudPanelBackgroundColor() : accentColor());
                 } else {
                     int toggleX = x + cardWidth - 43;
                     int toggleY = y + 26;
@@ -1039,6 +1059,7 @@ public final class NexusClient implements ClientModInitializer {
                 case HIT_MARKER -> "Displays a brief cross-shaped marker when the targeted living entity is hurt.";
                 case COLOR_THEME -> "Changes the accent color across the menu, crosshair and visual HUD elements. Click to cycle palettes.";
                 case HUD_PANEL_OPACITY -> "Adjusts the transparency of custom HUD panel backgrounds. Click to cycle opacity levels.";
+                case HUD_SCALE -> "Scales all custom HUD visuals together from 75% to 125%. Click to cycle sizes.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
