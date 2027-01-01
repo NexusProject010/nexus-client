@@ -541,7 +541,9 @@ public final class NexusClient implements ClientModInitializer {
         private static final int H = 430;
         private static final int SIDEBAR = 158;
         private int left, top, panelWidth, panelHeight, sidebarWidth, scroll;
-        private static final int CARD_HEIGHT = 58;
+        private String searchQuery = "";
+        private boolean searchFocused;
+        private static final int CARD_HEIGHT = 68;
         private static final int CARD_GAP = 10;
 
         NexusMenu() {
@@ -556,6 +558,7 @@ public final class NexusClient implements ClientModInitializer {
             top = (height - panelHeight) / 2;
             sidebarWidth = Math.min(SIDEBAR, panelWidth / 4);
             scroll = 0;
+            searchFocused = false;
         }
 
         @Override
@@ -597,13 +600,21 @@ public final class NexusClient implements ClientModInitializer {
             int contentX = left + sidebarWidth + 20;
             int contentRight = left + panelWidth - 18;
             int contentWidth = contentRight - contentX;
-            context.drawText(textRenderer, selected.name(), contentX, top + 82, 0xFFF0F4FA, false);
-            context.drawText(textRenderer, moduleCount(selected) + " MODULES  ·  CLICK A CARD TO TOGGLE",
+            String heading = searchQuery.isEmpty() ? selected.name() : "SEARCH RESULTS";
+            List<OptionModule> visible = visibleModules();
+            context.drawText(textRenderer, heading, contentX, top + 82, 0xFFF0F4FA, false);
+            context.drawText(textRenderer, visible.size() + " MODULES  ·  CLICK A CARD TO TOGGLE",
                 contentX, top + 98, 0xFF8192A8, false);
+            int searchX = contentRight - 205;
+            int searchY = top + 80;
+            fill(context, searchX, searchY, contentRight, searchY + 25, searchFocused ? 0xFF263B48 : 0xFF192433);
+            fill(context, searchX, searchY, contentRight, searchY + 1, searchFocused ? 0xFF53D8C2 : 0xFF34465B);
+            String searchLabel = searchQuery.isEmpty() ? "⌕  SEARCH MODULES" : "⌕  " + searchQuery;
+            context.drawText(textRenderer, searchLabel, searchX + 9, searchY + 9,
+                searchQuery.isEmpty() ? 0xFF71849B : 0xFFEAFBF8, false);
+            if (searchFocused) fill(context, searchX + 8 + textRenderer.getWidth(searchLabel), searchY + 7,
+                searchX + 9 + textRenderer.getWidth(searchLabel), searchY + 18, 0xFF53D8C2);
             fill(context, contentX, top + 116, contentRight, top + 117, 0xFF263448);
-
-            List<OptionModule> visible = new ArrayList<>();
-            for (OptionModule module : OptionModule.values()) if (module.group == selected) visible.add(module);
             int columns = contentWidth >= 440 ? 2 : 1;
             int cardWidth = (contentWidth - (columns - 1) * 12) / columns;
             int rows = (visible.size() + columns - 1) / columns;
@@ -630,11 +641,13 @@ public final class NexusClient implements ClientModInitializer {
                     enabled ? 0xFF53D8C2 : 0xFF354357);
                 context.drawText(textRenderer, module.label, x + 13, y + 13,
                     available ? 0xFFE6ECF4 : 0xFF78879A, false);
+                String description = moduleDescription(module);
+                context.drawText(textRenderer, description, x + 13, y + 27, 0xFF8798AD, false);
                 String status = available ? state : "UNAVAILABLE";
-                context.drawText(textRenderer, status, x + 13, y + 34,
+                context.drawText(textRenderer, status, x + 13, y + 49,
                     enabled ? 0xFF53D8C2 : 0xFF8292A7, false);
                 int toggleX = x + cardWidth - 43;
-                int toggleY = y + 20;
+                int toggleY = y + 26;
                 fill(context, toggleX, toggleY, toggleX + 30, toggleY + 16,
                     !available ? 0xFF303947 : enabled ? 0xFF286D63 : 0xFF344153);
                 fill(context, toggleX + (enabled ? 16 : 2), toggleY + 2,
@@ -664,6 +677,13 @@ public final class NexusClient implements ClientModInitializer {
                 close();
                 return true;
             }
+            int searchX = left + panelWidth - 18 - 205;
+            int searchY = top + 80;
+            if (mouseX >= searchX && mouseX <= left + panelWidth - 18 && mouseY >= searchY && mouseY <= searchY + 25) {
+                searchFocused = true;
+                return true;
+            }
+            searchFocused = false;
             if (mouseX < left + sidebarWidth && mouseY >= top + 96 && mouseY < top + 96 + Group.values().length * 42) {
                 int index = (int) ((mouseY - (top + 96)) / 42);
                 if (index >= 0 && index < Group.values().length) {
@@ -679,8 +699,7 @@ public final class NexusClient implements ClientModInitializer {
             int viewportTop = top + 128;
             int viewportBottom = top + panelHeight - 43;
             if (mouseY >= viewportTop && mouseY <= viewportBottom && mouseX >= contentX) {
-                List<OptionModule> visible = new ArrayList<>();
-                for (OptionModule module : OptionModule.values()) if (module.group == selected) visible.add(module);
+                List<OptionModule> visible = visibleModules();
                 int column = Math.min(columns - 1, Math.max(0, (int) ((mouseX - contentX) / (cardWidth + 12))));
                 int row = (int) ((mouseY - viewportTop + scroll) / (CARD_HEIGHT + CARD_GAP));
                 int index = row * columns + column;
@@ -702,10 +721,88 @@ public final class NexusClient implements ClientModInitializer {
             return true;
         }
 
-        private int moduleCount(Group group) {
-            int count = 0;
-            for (OptionModule module : OptionModule.values()) if (module.group == group) count++;
-            return count;
+        private List<OptionModule> visibleModules() {
+            List<OptionModule> result = new ArrayList<>();
+            String query = searchQuery.toLowerCase(java.util.Locale.ROOT).trim();
+            for (OptionModule module : OptionModule.values()) {
+                if (query.isEmpty() ? module.group == selected
+                    : module.label.toLowerCase(java.util.Locale.ROOT).contains(query)
+                        || module.group.name().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+                    result.add(module);
+                }
+            }
+            return result;
+        }
+
+        private String moduleDescription(OptionModule module) {
+            return switch (module) {
+                case MAX_GAMMA -> "Brightens dark areas using game gamma.";
+                case VIEW_DISTANCE -> "Controls how far the world is rendered.";
+                case ENTITY_DISTANCE -> "Adjusts the distance for entity rendering.";
+                case HIDE_LIGHTNING -> "Reduces sudden lightning flash effects.";
+                case DARKNESS_EFFECT -> "Changes the darkness overlay intensity.";
+                case FOV -> "Sets the camera field of view.";
+                case VIEW_BOBBING -> "Toggles camera movement while walking.";
+                case AUTO_JUMP -> "Automatically jumps over small blocks.";
+                case DISTORTION -> "Adjusts nausea and distortion effects.";
+                case DAMAGE_TILT -> "Controls the camera tilt when hurt.";
+                case COORDINATES_HUD -> "Displays your current XYZ position.";
+                case STATUS_ISLAND -> "Shows FPS, ping and dual city clocks.";
+                case BIOME_HUD -> "Displays biome and dimension information.";
+                case PLAYER_STATUS_HUD -> "Shows health, food and armor meters.";
+                case COMPASS_HUD -> "Displays the direction you are facing.";
+                case KEYSTROKES_HUD -> "Shows live WASD and jump inputs.";
+                case EFFECTS_HUD -> "Lists active effects and their duration.";
+                case DURABILITY_HUD -> "Tracks the durability of equipped armor.";
+                case HELD_ITEM_HUD -> "Tracks durability of your held tool.";
+                case CROSSHAIR_ACCENT -> "Adds a clean mint-colored crosshair.";
+                case ATTACK_COOLDOWN_HUD -> "Shows attack recharge below the crosshair.";
+                case OPTIMIZATION -> "Applies a reversible low-end preset.";
+                case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
+                case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
+                case GLINT_STRENGTH -> "Adjusts enchantment shimmer intensity.";
+                case BIOME_BLEND -> "Smooths transitions between biome colors.";
+                case SNEAK_TOGGLE -> "Changes sneak from hold to toggle mode.";
+                case CLOUDS -> "Selects the cloud rendering mode.";
+                case PARTICLES -> "Adjusts the particle rendering quality.";
+                case VSYNC -> "Synchronizes frame output with the display.";
+                case MAX_FPS -> "Sets the maximum frame rate.";
+                case MIPMAPS -> "Controls distant texture detail levels.";
+                case ENTITY_OUTLINES -> "Toggles entity outline rendering.";
+                case CHAT_OPACITY -> "Adjusts chat background opacity.";
+                case CHAT_SCALE -> "Changes the chat interface scale.";
+                case TEXT_BACKGROUND -> "Adjusts text background opacity.";
+                case GUI_SCALE -> "Changes the overall interface scale.";
+                case SPRINT_TOGGLE -> "Changes sprint from hold to toggle mode.";
+            };
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (searchFocused && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!searchQuery.isEmpty()) searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                scroll = 0;
+                return true;
+            }
+            if (searchFocused && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
+                searchFocused = false;
+                return true;
+            }
+            if (searchFocused && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                searchFocused = false;
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+
+        @Override
+        public boolean charTyped(char chr, int modifiers) {
+            if (searchFocused && !Character.isISOControl(chr) && searchQuery.length() < 40) {
+                searchQuery += chr;
+                scroll = 0;
+                return true;
+            }
+            return super.charTyped(chr, modifiers);
         }
 
         @Override
