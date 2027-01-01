@@ -266,7 +266,7 @@ public final class NexusClient implements ClientModInitializer {
             long phase = System.currentTimeMillis() % 1200L;
             int alpha = 170 + (int) (55 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 2.0 / 1200.0)));
             int accent = (alpha << 24) | 0xB66A35;
-            context.fill(x, y, x + width, y + 23, 0xD8101724);
+            context.fill(x, y, x + width, y + 23, hudPanelBackgroundColor());
             context.fill(x, y, x + width, y + 2, accent);
             context.drawText(client.textRenderer, message, x + 11, y + 8, 0xFFFFC078, true);
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
@@ -305,7 +305,7 @@ public final class NexusClient implements ClientModInitializer {
             int y = client.getWindow().getScaledHeight() - 55;
             int width = client.textRenderer.getWidth(label) + 20;
             int accent = count > 0 ? accentColor() : 0xFFE86B78;
-            context.fill(x, y, x + width, y + 22, 0xD8101724);
+            context.fill(x, y, x + width, y + 22, hudPanelBackgroundColor());
             context.fill(x, y, x + width, y + 2, accent);
             context.drawText(client.textRenderer, label, x + 10, y + 8, 0xFFE8EEF7, true);
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
@@ -324,7 +324,7 @@ public final class NexusClient implements ClientModInitializer {
         int width = Math.max(client.textRenderer.getWidth(title), client.textRenderer.getWidth(detail)) + 28;
         int left = centerX - width / 2;
         int tint = (alpha << 24) | 0x6D1824;
-        context.fill(left, y, left + width, y + 37, 0xD8101724);
+        context.fill(left, y, left + width, y + 37, hudPanelBackgroundColor());
         context.fill(left, y, left + width, y + 2, tint);
         context.fill(left, y + 2, left + 3, y + 37, tint);
         context.drawText(client.textRenderer, title, centerX - client.textRenderer.getWidth(title) / 2,
