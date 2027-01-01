@@ -81,3 +81,9 @@ This branch is still being validated by GitHub Actions and is not yet merged int
 - Held Item Durability HUD: displays the main-hand tool's remaining durability and a compact progress bar.
 - Custom Crosshair Accent: adds a minimal mint crosshair overlay with dark outlines and a center marker; it can be toggled in HUD settings and is saved in the client config.
 - Attack Cooldown HUD: shows live attack-charge percentage and a compact readiness bar beneath the crosshair, with a ready-state accent; toggleable and saved in the client config.
+
+- Low Health Warning: a pulsing banner appears at three hearts or less, except in Creative and Spectator modes.
+- Totem Counter HUD: counts totems in the inventory and offhand and highlights an empty count.
+- Low Durability Warning: warns when the held item or equipped armor reaches 15% durability or less.
+
+These three HUD modules have individual persistent toggles in the HUD category. They are implemented in both supported source sets; live in-game behavior still needs manual verification.
