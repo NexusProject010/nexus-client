@@ -88,3 +88,4 @@ This branch is still being validated by GitHub Actions and is not yet merged int
 
 These three HUD modules have individual persistent toggles in the HUD category. They are implemented in both supported source sets; live in-game behavior still needs manual verification.
 - Target HUD: displays the name and live health bar of a living entity under the crosshair; toggleable and persistent in HUD settings.
+- Hit Marker: briefly draws a clean cross-shaped hit indicator while the living entity under the crosshair is in its hurt animation. The module has a persistent HUD toggle.
