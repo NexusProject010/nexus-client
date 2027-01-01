@@ -48,6 +48,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean attackCooldownHudEnabled = true;
     private static boolean lowHealthWarningEnabled = true;
     private static boolean totemCounterEnabled = true;
+    private static boolean lowDurabilityWarningEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -74,6 +75,7 @@ public final class NexusClient implements ClientModInitializer {
             attackCooldownHudEnabled = Boolean.parseBoolean(properties.getProperty("attackCooldownHud", "true"));
             lowHealthWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowHealthWarning", "true"));
             totemCounterEnabled = Boolean.parseBoolean(properties.getProperty("totemCounter", "true"));
+            lowDurabilityWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowDurabilityWarning", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -94,6 +96,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("attackCooldownHud", Boolean.toString(attackCooldownHudEnabled));
         properties.setProperty("lowHealthWarning", Boolean.toString(lowHealthWarningEnabled));
         properties.setProperty("totemCounter", Boolean.toString(totemCounterEnabled));
+        properties.setProperty("lowDurabilityWarning", Boolean.toString(lowDurabilityWarningEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -132,6 +135,7 @@ public final class NexusClient implements ClientModInitializer {
             if (attackCooldownHudEnabled) renderAttackCooldownHud(client, context);
             if (lowHealthWarningEnabled) renderLowHealthWarning(client, context);
             if (totemCounterEnabled) renderTotemCounter(client, context);
+            if (lowDurabilityWarningEnabled) renderLowDurabilityWarning(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -147,6 +151,46 @@ public final class NexusClient implements ClientModInitializer {
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderLowDurabilityWarning(MinecraftClient client, DrawContext context) {
+        try {
+            List<String> warnings = new ArrayList<>();
+            Object held = client.player.getClass().getMethod("getMainHandStack").invoke(client.player);
+            collectDurabilityWarning(held, "HELD ITEM", warnings);
+            Object inventory = client.player.getClass().getMethod("getInventory").invoke(client.player);
+            Object armorRaw = inventory.getClass().getField("armor").get(inventory);
+            if (armorRaw instanceof Iterable<?> armor) {
+                int slot = 0;
+                for (Object stack : armor) collectDurabilityWarning(stack, "ARMOR " + (++slot), warnings);
+            }
+            if (warnings.isEmpty()) return;
+            String message = "LOW DURABILITY  ·  " + String.join("  /  ", warnings);
+            if (message.length() > 52) message = message.substring(0, 49) + "...";
+            int width = client.textRenderer.getWidth(message) + 22;
+            int centerX = client.getWindow().getScaledWidth() / 2;
+            int x = centerX - width / 2;
+            int y = 91;
+            long phase = System.currentTimeMillis() % 1200L;
+            int alpha = 170 + (int) (55 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 2.0 / 1200.0)));
+            int accent = (alpha << 24) | 0xB66A35;
+            context.fill(x, y, x + width, y + 23, 0xD8101724);
+            context.fill(x, y, x + width, y + 2, accent);
+            context.drawText(client.textRenderer, message, x + 11, y + 8, 0xFFFFC078, true);
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+    }
+
+    private static void collectDurabilityWarning(Object stack, String label, List<String> warnings)
+            throws ReflectiveOperationException {
+        if (stack == null) return;
+        int maxDamage = ((Number) stack.getClass().getMethod("getMaxDamage").invoke(stack)).intValue();
+        if (maxDamage <= 0) return;
+        int damage = ((Number) stack.getClass().getMethod("getDamage").invoke(stack)).intValue();
+        int remaining = Math.max(0, maxDamage - damage);
+        if (remaining / (float) maxDamage > 0.15f) return;
+        Object name = stack.getClass().getMethod("getName").invoke(stack);
+        String itemName = String.valueOf(name.getClass().getMethod("getString").invoke(name));
+        warnings.add(label + ": " + itemName + " " + Math.round(remaining * 100.0f / maxDamage) + "%");
     }
 
     private static void renderTotemCounter(MinecraftClient client, DrawContext context) {
@@ -461,6 +505,7 @@ public final class NexusClient implements ClientModInitializer {
         ATTACK_COOLDOWN_HUD("Attack Cooldown HUD", "", true, Group.HUD),
         LOW_HEALTH_WARNING("Low Health Warning", "", true, Group.HUD),
         TOTEM_COUNTER("Totem Counter HUD", "", true, Group.HUD),
+        LOW_DURABILITY_WARNING("Low Durability Warning", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -498,7 +543,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -525,6 +570,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == ATTACK_COOLDOWN_HUD) return attackCooldownHudEnabled ? "ON" : "OFF";
             if (this == LOW_HEALTH_WARNING) return lowHealthWarningEnabled ? "ON" : "OFF";
             if (this == TOTEM_COUNTER) return totemCounterEnabled ? "ON" : "OFF";
+            if (this == LOW_DURABILITY_WARNING) return lowDurabilityWarningEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -553,6 +599,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == ATTACK_COOLDOWN_HUD) { attackCooldownHudEnabled = !attackCooldownHudEnabled; saveConfig(); return; }
             if (this == LOW_HEALTH_WARNING) { lowHealthWarningEnabled = !lowHealthWarningEnabled; saveConfig(); return; }
             if (this == TOTEM_COUNTER) { totemCounterEnabled = !totemCounterEnabled; saveConfig(); return; }
+            if (this == LOW_DURABILITY_WARNING) { lowDurabilityWarningEnabled = !lowDurabilityWarningEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -881,6 +928,7 @@ public final class NexusClient implements ClientModInitializer {
                 case ATTACK_COOLDOWN_HUD -> "Shows attack recharge below the crosshair.";
                 case LOW_HEALTH_WARNING -> "Pulsing warning when health drops to three hearts.";
                 case TOTEM_COUNTER -> "Counts totems in your inventory and offhand.";
+                case LOW_DURABILITY_WARNING -> "Warns when held tools or armor drop below 15% durability.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
