@@ -590,6 +590,10 @@ public final class NexusClient implements ClientModInitializer {
                     active ? 0xFF53D8C2 : 0xFF8A9AB0, false);
                 context.drawText(textRenderer, names[group.ordinal()], left + 43, y + 11,
                     active ? 0xFFEAFBF8 : 0xFF9BAABD, false);
+                String groupCount = activeModuleCount(group) + "/" + moduleCount(group);
+                int countColor = active ? 0xFFB8FFF0 : 0xFF687A90;
+                context.drawText(textRenderer, groupCount, left + sidebarWidth - 38 - textRenderer.getWidth(groupCount) / 2,
+                    y + 11, countColor, false);
                 if (active) fill(context, left + sidebarWidth - 13, y + 9, left + sidebarWidth - 10, y + 25, 0xFF53D8C2);
             }
 
@@ -716,6 +720,21 @@ public final class NexusClient implements ClientModInitializer {
             scroll -= (int) (verticalAmount * 36);
             if (scroll < 0) scroll = 0;
             return true;
+        }
+
+        private int moduleCount(Group group) {
+            int count = 0;
+            for (OptionModule module : OptionModule.values()) if (module.group == group) count++;
+            return count;
+        }
+
+        private int activeModuleCount(Group group) {
+            int count = 0;
+            MinecraftClient client = MinecraftClient.getInstance();
+            for (OptionModule module : OptionModule.values()) {
+                if (module.group == group && module.supported(client) && "ON".equals(module.displayValue(client))) count++;
+            }
+            return count;
         }
 
         private List<OptionModule> visibleModules() {
