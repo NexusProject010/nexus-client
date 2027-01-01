@@ -46,6 +46,27 @@ The prototype currently provides navigation, version selection, live Modrinth se
 Nexus Client is an independent project and is not affiliated with Mojang Studios or Microsoft.
 
 
-## Visual menu rework
+## In-game visual client
 
-The `feature/nexus-visual-rework` branch contains a redesigned in-game menu. Option controls read and display the current Minecraft setting and are disabled when the option is not available in that Minecraft version. The visual menu branch is under CI validation and is not yet part of the main release.
+The `feature/nexus-visual-rework` branch contains the current in-game visual client implementation for both supported Minecraft versions.
+
+### Menu and HUD
+
+- Open the in-game menu with **Right Shift**.
+- Toggle Fullbright / Gamma with **G**.
+- Four menu sections: World, Camera, HUD and Quality.
+- The menu shows live Minecraft option values and disables controls when a setting is unavailable in the running version.
+- A top-center status island displays FPS, network ping when available, and Kyiv / Moscow clocks.
+- A coordinate HUD displays the player's block position.
+- Coordinate HUD and status island preferences are saved in `config/nexus-client.properties`.
+
+### Available controls
+
+- **World:** gamma, view distance, entity distance, lightning flash visibility, darkness effect, entity outlines.
+- **Camera:** field of view, view bobbing, auto jump, distortion effect, damage tilt.
+- **HUD:** chat opacity, chat scale, text background opacity, GUI scale, toggle sprint, coordinates, status island.
+- **Quality:** entity shadows, enchantment glint speed and strength, biome blend, toggle sneak, low-end PC optimization, cloud render mode, particle quality, vertical sync, FPS limit, mipmap levels.
+
+The low-end optimization preset stores the previous values for the settings it changes and restores them when switched off. Option availability can vary between Minecraft versions.
+
+This branch is still being validated by GitHub Actions and is not yet merged into the main release. A successful compile is not a substitute for in-game testing; runtime behavior and visual polish still need verification.
