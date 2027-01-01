@@ -1032,6 +1032,7 @@ public final class NexusClient implements ClientModInitializer {
                 case LOW_DURABILITY_WARNING -> "Warns when held tools or armor drop below 15% durability.";
                 case TARGET_HUD -> "Shows the name and health of the living entity under your crosshair.";
                 case HIT_MARKER -> "Displays a brief cross-shaped marker when the targeted living entity is hurt.";
+                case COLOR_THEME -> "Changes the accent color across the menu, crosshair and visual HUD elements. Click to cycle palettes.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
