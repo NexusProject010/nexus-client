@@ -91,3 +91,5 @@ These three HUD modules have individual persistent toggles in the HUD category. 
 - Hit Marker: briefly draws a clean cross-shaped indicator when the tracked living entity under the crosshair loses health or absorption. The module has a persistent HUD toggle.
 
 - Global accent themes: the Quality category includes an Accent Color Theme selector. Click it to cycle Mint, Purple, Blue, Rose, Orange and Ice. The selected palette is saved in `config/nexus-client.properties` and recolors the client menu, HUD accents, custom crosshair, keystrokes and other accent elements. Health/danger indicators retain semantic warning colors for readability.
+
+- HUD panel opacity: the HUD category includes a `HUD Panel Opacity` selector with four transparency levels (50%, 63%, 75%, 88%). It applies to the custom HUD panel backgrounds and is saved in `config/nexus-client.properties`.
