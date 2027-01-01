@@ -6,6 +6,7 @@ import java.util.List;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -19,6 +20,7 @@ public final class NexusClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("nexusclient");
     private static boolean menuWasDown;
     private static boolean gammaKeyWasDown;
+    private static boolean coordinatesHudEnabled = true;
 
     @Override
     public void onInitializeClient() {
@@ -31,6 +33,13 @@ public final class NexusClient implements ClientModInitializer {
             if (gammaDown && !gammaKeyWasDown && client.player != null) OptionModule.MAX_GAMMA.toggle(client);
             menuWasDown = menuDown;
             gammaKeyWasDown = gammaDown;
+        });
+        HudRenderCallback.EVENT.register((context, tickCounter) -> {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (!coordinatesHudEnabled || client.player == null || client.world == null || client.options.hudHidden) return;
+            var pos = client.player.getBlockPos();
+            String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
+            context.drawText(client.textRenderer, coordinates, 8, 8, 0xFFFFFFFF, true);
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
     }
@@ -61,6 +70,7 @@ public final class NexusClient implements ClientModInitializer {
         TEXT_BACKGROUND("Text Background", "getTextBackgroundOpacity", 0.5, Group.HUD),
         GUI_SCALE("GUI Scale", "getGuiScale", 3, Group.HUD),
         SPRINT_TOGGLE("Toggle Sprint", "getSprintToggled", true, Group.HUD),
+        COORDINATES_HUD("Coordinates HUD", "", true, Group.HUD),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
         GLINT_SPEED("Enchantment Glint Speed", "getGlintSpeed", 0.5, Group.QUALITY),
@@ -91,6 +101,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
+            if (this == COORDINATES_HUD) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -104,6 +115,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         String displayValue(MinecraftClient client) {
+            if (this == COORDINATES_HUD) return coordinatesHudEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
                 if (current instanceof Boolean b) return b ? "ON" : "OFF";
@@ -118,6 +130,10 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         void toggle(MinecraftClient client) {
+            if (this == COORDINATES_HUD) {
+                coordinatesHudEnabled = !coordinatesHudEnabled;
+                return;
+            }
             try {
                 Object option = option(client);
                 Object current = option.getClass().getMethod("getValue").invoke(option);
