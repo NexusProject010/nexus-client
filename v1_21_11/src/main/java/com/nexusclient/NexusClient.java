@@ -45,6 +45,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean heldItemHudEnabled = true;
     private static boolean crosshairAccentEnabled = true;
     private static boolean attackCooldownHudEnabled = true;
+    private static boolean lowHealthWarningEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -69,6 +70,7 @@ public final class NexusClient implements ClientModInitializer {
             heldItemHudEnabled = Boolean.parseBoolean(properties.getProperty("heldItemHud", "true"));
             crosshairAccentEnabled = Boolean.parseBoolean(properties.getProperty("crosshairAccent", "true"));
             attackCooldownHudEnabled = Boolean.parseBoolean(properties.getProperty("attackCooldownHud", "true"));
+            lowHealthWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowHealthWarning", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -87,6 +89,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("heldItemHud", Boolean.toString(heldItemHudEnabled));
         properties.setProperty("crosshairAccent", Boolean.toString(crosshairAccentEnabled));
         properties.setProperty("attackCooldownHud", Boolean.toString(attackCooldownHudEnabled));
+        properties.setProperty("lowHealthWarning", Boolean.toString(lowHealthWarningEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -123,6 +126,7 @@ public final class NexusClient implements ClientModInitializer {
             if (heldItemHudEnabled) renderHeldItemHud(client, context);
             if (crosshairAccentEnabled) renderCrosshairAccent(client, context);
             if (attackCooldownHudEnabled) renderAttackCooldownHud(client, context);
+            if (lowHealthWarningEnabled) renderLowHealthWarning(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -138,6 +142,28 @@ public final class NexusClient implements ClientModInitializer {
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderLowHealthWarning(MinecraftClient client, DrawContext context) {
+        float health = client.player.getHealth();
+        if (health > 6.0f || client.player.isCreative() || client.player.isSpectator()) return;
+        long phase = System.currentTimeMillis() % 1000L;
+        int alpha = 150 + (int) (75.0 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 2.0 / 1000.0)));
+        int screenWidth = client.getWindow().getScaledWidth();
+        int centerX = screenWidth / 2;
+        int y = 48;
+        String title = "LOW HEALTH";
+        String detail = String.format(java.util.Locale.ROOT, "%.1f HP  ·  TAKE COVER", health);
+        int width = Math.max(client.textRenderer.getWidth(title), client.textRenderer.getWidth(detail)) + 28;
+        int left = centerX - width / 2;
+        int tint = (alpha << 24) | 0x6D1824;
+        context.fill(left, y, left + width, y + 37, 0xD8101724);
+        context.fill(left, y, left + width, y + 2, tint);
+        context.fill(left, y + 2, left + 3, y + 37, tint);
+        context.drawText(client.textRenderer, title, centerX - client.textRenderer.getWidth(title) / 2,
+            y + 7, 0xFFFF7782, true);
+        context.drawText(client.textRenderer, detail, centerX - client.textRenderer.getWidth(detail) / 2,
+            y + 21, 0xFFE8EEF7, true);
     }
 
     private static void renderAttackCooldownHud(MinecraftClient client, DrawContext context) {
@@ -402,6 +428,7 @@ public final class NexusClient implements ClientModInitializer {
         HELD_ITEM_HUD("Held Item Durability HUD", "", true, Group.HUD),
         CROSSHAIR_ACCENT("Custom Crosshair Accent", "", true, Group.HUD),
         ATTACK_COOLDOWN_HUD("Attack Cooldown HUD", "", true, Group.HUD),
+        LOW_HEALTH_WARNING("Low Health Warning", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -439,7 +466,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -464,6 +491,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == HELD_ITEM_HUD) return heldItemHudEnabled ? "ON" : "OFF";
             if (this == CROSSHAIR_ACCENT) return crosshairAccentEnabled ? "ON" : "OFF";
             if (this == ATTACK_COOLDOWN_HUD) return attackCooldownHudEnabled ? "ON" : "OFF";
+            if (this == LOW_HEALTH_WARNING) return lowHealthWarningEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -490,6 +518,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == HELD_ITEM_HUD) { heldItemHudEnabled = !heldItemHudEnabled; saveConfig(); return; }
             if (this == CROSSHAIR_ACCENT) { crosshairAccentEnabled = !crosshairAccentEnabled; saveConfig(); return; }
             if (this == ATTACK_COOLDOWN_HUD) { attackCooldownHudEnabled = !attackCooldownHudEnabled; saveConfig(); return; }
+            if (this == LOW_HEALTH_WARNING) { lowHealthWarningEnabled = !lowHealthWarningEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -816,6 +845,7 @@ public final class NexusClient implements ClientModInitializer {
                 case HELD_ITEM_HUD -> "Tracks durability of your held tool.";
                 case CROSSHAIR_ACCENT -> "Adds a clean mint-colored crosshair.";
                 case ATTACK_COOLDOWN_HUD -> "Shows attack recharge below the crosshair.";
+                case LOW_HEALTH_WARNING -> "Pulsing warning when health drops to three hearts.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
