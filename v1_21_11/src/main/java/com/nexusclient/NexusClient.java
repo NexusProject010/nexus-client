@@ -164,14 +164,14 @@ public final class NexusClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.world == null || client.options.hudHidden) return;
-            context.getMatrices().push();
+            context.getMatrices().pushMatrix();
             try {
                 float scale = hudScaleFactor();
                 float centerX = client.getWindow().getScaledWidth() / 2.0f;
                 float centerY = client.getWindow().getScaledHeight() / 2.0f;
-                context.getMatrices().translate(centerX, centerY, 0.0f);
-                context.getMatrices().scale(scale, scale, 1.0f);
-                context.getMatrices().translate(-centerX, -centerY, 0.0f);
+                context.getMatrices().translate(centerX, centerY);
+                context.getMatrices().scale(scale, scale);
+                context.getMatrices().translate(-centerX, -centerY);
             if (statusIslandEnabled) renderStatusIsland(client, context);
             if (playerStatusHudEnabled) renderPlayerStatusHud(client, context);
             if (compassHudEnabled) renderCompassHud(client, context);
@@ -200,7 +200,7 @@ public final class NexusClient implements ClientModInitializer {
                     8, coordinatesHudEnabled ? 20 : 8, 0xFFB9C7D9, true);
             }
             } finally {
-                context.getMatrices().pop();
+                context.getMatrices().popMatrix();
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
