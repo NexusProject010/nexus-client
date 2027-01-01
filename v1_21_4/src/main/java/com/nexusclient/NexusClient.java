@@ -37,6 +37,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean biomeHudEnabled = true;
     private static boolean playerStatusHudEnabled = true;
     private static boolean compassHudEnabled = true;
+    private static boolean keystrokesHudEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -55,6 +56,7 @@ public final class NexusClient implements ClientModInitializer {
             biomeHudEnabled = Boolean.parseBoolean(properties.getProperty("biomeHud", "true"));
             playerStatusHudEnabled = Boolean.parseBoolean(properties.getProperty("playerStatusHud", "true"));
             compassHudEnabled = Boolean.parseBoolean(properties.getProperty("compassHud", "true"));
+            keystrokesHudEnabled = Boolean.parseBoolean(properties.getProperty("keystrokesHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -67,6 +69,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("biomeHud", Boolean.toString(biomeHudEnabled));
         properties.setProperty("playerStatusHud", Boolean.toString(playerStatusHudEnabled));
         properties.setProperty("compassHud", Boolean.toString(compassHudEnabled));
+        properties.setProperty("keystrokesHud", Boolean.toString(keystrokesHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -97,6 +100,7 @@ public final class NexusClient implements ClientModInitializer {
             if (statusIslandEnabled) renderStatusIsland(client, context);
             if (playerStatusHudEnabled) renderPlayerStatusHud(client, context);
             if (compassHudEnabled) renderCompassHud(client, context);
+            if (keystrokesHudEnabled) renderKeystrokesHud(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -137,6 +141,31 @@ public final class NexusClient implements ClientModInitializer {
         context.drawText(client.textRenderer, "PING " + (ping < 0 ? "--" : ping + "ms"), x + 129, y + 12, 0xFFFFFFFF, false);
         context.drawText(client.textRenderer, "KYIV " + kyiv, x + 201, y + 7, 0xFFB9C7D9, false);
         context.drawText(client.textRenderer, "MSK " + moscow, x + 201, y + 18, 0xFFB9C7D9, false);
+    }
+
+    private static void renderKeystrokesHud(MinecraftClient client, DrawContext context) {
+        int x = client.getWindow().getScaledWidth() - 91;
+        int y = client.getWindow().getScaledHeight() - 92;
+        drawKey(client, context, "W", x + 30, y, client.options.forwardKey.isPressed());
+        drawKey(client, context, "A", x, y + 30, client.options.leftKey.isPressed());
+        drawKey(client, context, "S", x + 30, y + 30, client.options.backKey.isPressed());
+        drawKey(client, context, "D", x + 60, y + 30, client.options.rightKey.isPressed());
+        drawKey(client, context, "SPACE", x, y + 60, client.options.jumpKey.isPressed(), 90);
+    }
+
+    private static void drawKey(MinecraftClient client, DrawContext context, String label,
+            int x, int y, boolean pressed) {
+        drawKey(client, context, label, x, y, pressed, 28);
+    }
+
+    private static void drawKey(MinecraftClient client, DrawContext context, String label,
+            int x, int y, boolean pressed, int width) {
+        int background = pressed ? 0xFF55D6BE : 0xD9101724;
+        int foreground = pressed ? 0xFF101722 : 0xFFE8EEF7;
+        context.fill(x, y, x + width, y + 26, background);
+        context.fill(x, y, x + width, y + 1, pressed ? 0xFFB4FFF0 : 0xFF405067);
+        int textWidth = client.textRenderer.getWidth(label);
+        context.drawText(client.textRenderer, label, x + (width - textWidth) / 2, y + 9, foreground, false);
     }
 
     private static void renderCompassHud(MinecraftClient client, DrawContext context) {
@@ -238,6 +267,7 @@ public final class NexusClient implements ClientModInitializer {
         BIOME_HUD("Biome / Dimension HUD", "", true, Group.HUD),
         PLAYER_STATUS_HUD("Health / Food / Armor HUD", "", true, Group.HUD),
         COMPASS_HUD("Direction / Compass HUD", "", true, Group.HUD),
+        KEYSTROKES_HUD("WASD / Jump Keystrokes HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -275,7 +305,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -294,6 +324,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == BIOME_HUD) return biomeHudEnabled ? "ON" : "OFF";
             if (this == PLAYER_STATUS_HUD) return playerStatusHudEnabled ? "ON" : "OFF";
             if (this == COMPASS_HUD) return compassHudEnabled ? "ON" : "OFF";
+            if (this == KEYSTROKES_HUD) return keystrokesHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -314,6 +345,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == BIOME_HUD) { biomeHudEnabled = !biomeHudEnabled; saveConfig(); return; }
             if (this == PLAYER_STATUS_HUD) { playerStatusHudEnabled = !playerStatusHudEnabled; saveConfig(); return; }
             if (this == COMPASS_HUD) { compassHudEnabled = !compassHudEnabled; saveConfig(); return; }
+            if (this == KEYSTROKES_HUD) { keystrokesHudEnabled = !keystrokesHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
