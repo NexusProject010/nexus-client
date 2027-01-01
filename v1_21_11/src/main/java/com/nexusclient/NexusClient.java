@@ -21,6 +21,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.input.CharInput;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
@@ -778,7 +780,8 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         @Override
-        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        public boolean keyPressed(KeyInput input) {
+            int keyCode = input.key();
             if (searchFocused && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 if (!searchQuery.isEmpty()) searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
                 scroll = 0;
@@ -792,17 +795,18 @@ public final class NexusClient implements ClientModInitializer {
                 searchFocused = false;
                 return true;
             }
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            return super.keyPressed(input);
         }
 
         @Override
-        public boolean charTyped(char chr, int modifiers) {
-            if (searchFocused && !Character.isISOControl(chr) && searchQuery.length() < 40) {
-                searchQuery += chr;
+        public boolean charTyped(CharInput input) {
+            String typed = input.asString();
+            if (searchFocused && input.isValidChar() && searchQuery.length() + typed.length() <= 40) {
+                searchQuery += typed;
                 scroll = 0;
                 return true;
             }
-            return super.charTyped(chr, modifiers);
+            return super.charTyped(input);
         }
 
         @Override
