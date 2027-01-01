@@ -3,6 +3,11 @@ package com.nexusclient;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -21,6 +26,9 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean menuWasDown;
     private static boolean gammaKeyWasDown;
     private static boolean coordinatesHudEnabled = true;
+    private static boolean statusIslandEnabled = true;
+    private static boolean optimizationEnabled = false;
+    private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
     @Override
     public void onInitializeClient() {
@@ -36,12 +44,69 @@ public final class NexusClient implements ClientModInitializer {
         });
         HudRenderCallback.EVENT.register((context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (!coordinatesHudEnabled || client.player == null || client.world == null || client.options.hudHidden) return;
-            var pos = client.player.getBlockPos();
-            String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
-            context.drawText(client.textRenderer, coordinates, 8, 8, 0xFFFFFFFF, true);
+            if (client.player == null || client.world == null || client.options.hudHidden) return;
+            if (statusIslandEnabled) renderStatusIsland(client, context);
+            if (coordinatesHudEnabled) {
+                var pos = client.player.getBlockPos();
+                String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
+                context.drawText(client.textRenderer, coordinates, 8, 8, 0xFFFFFFFF, true);
+            }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderStatusIsland(MinecraftClient client, DrawContext context) {
+        int screenWidth = client.getWindow().getScaledWidth();
+        int x = screenWidth / 2 - 145;
+        int y = 7;
+        context.fill(x + 9, y, x + 281, y + 31, 0xE8101724);
+        context.fill(x + 3, y + 5, x + 287, y + 26, 0xE8101724);
+        context.fill(x + 9, y + 1, x + 281, y + 30, 0xE8101724);
+        int fps = client.getCurrentFps();
+        int ping = -1;
+        try {
+            Object handler = client.getClass().getMethod("getNetworkHandler").invoke(client);
+            if (handler != null) {
+                Object entry = handler.getClass().getMethod("getPlayerListEntry", java.util.UUID.class).invoke(handler, client.player.getUuid());
+                if (entry != null) ping = ((Number) entry.getClass().getMethod("getLatency").invoke(entry)).intValue();
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        String kyiv = ZonedDateTime.now(ZoneId.of("Europe/Kyiv")).format(DateTimeFormatter.ofPattern("HH:mm"));
+        String moscow = ZonedDateTime.now(ZoneId.of("Europe/Moscow")).format(DateTimeFormatter.ofPattern("HH:mm"));
+        context.drawText(client.textRenderer, "NEXUS", x + 17, y + 12, 0xFF55D6BE, false);
+        context.drawText(client.textRenderer, "FPS " + fps, x + 78, y + 12, 0xFFFFFFFF, false);
+        context.drawText(client.textRenderer, "PING " + (ping < 0 ? "--" : ping + "ms"), x + 129, y + 12, 0xFFFFFFFF, false);
+        context.drawText(client.textRenderer, "KYIV " + kyiv, x + 201, y + 7, 0xFFB9C7D9, false);
+        context.drawText(client.textRenderer, "MSK " + moscow, x + 201, y + 18, 0xFFB9C7D9, false);
+    }
+
+    private static void applyOptimization(MinecraftClient client, boolean enable) {
+        String[][] settings = {{"getViewDistance", "6"}, {"getEntityDistanceScaling", "0.5"}, {"getEntityShadows", "false"}, {"getBiomeBlendRadius", "0"}, {"getCloudRenderMode", "OFF"}};
+        for (String[] setting : settings) {
+            try {
+                Object option = client.options.getClass().getMethod(setting[0]).invoke(client.options);
+                Object current = option.getClass().getMethod("getValue").invoke(option);
+                if (enable) optimizationOriginal.putIfAbsent(setting[0], current);
+                Object desired = enable ? parseForType(setting[1], current) : optimizationOriginal.get(setting[0]);
+                if (desired == null) continue;
+                Method setter = null;
+                for (Method method : option.getClass().getMethods()) if (method.getName().equals("setValue") && method.getParameterCount() == 1) { setter = method; break; }
+                if (setter != null) setter.invoke(option, desired);
+            } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        }
+        if (!enable) optimizationOriginal.clear();
+        optimizationEnabled = enable;
+    }
+
+    private static Object parseForType(String value, Object sample) {
+        if (sample instanceof Boolean) return Boolean.parseBoolean(value);
+        if (sample instanceof Integer) return Integer.parseInt(value);
+        if (sample instanceof Double) return Double.parseDouble(value);
+        if (sample instanceof Float) return Float.parseFloat(value);
+        if (sample != null && sample.getClass().isEnum()) {
+            for (Object constant : sample.getClass().getEnumConstants()) if (((Enum<?>) constant).name().equalsIgnoreCase(value)) return constant;
+        }
+        return null;
     }
 
     private enum Group { WORLD, CAMERA, HUD, QUALITY }
@@ -71,6 +136,8 @@ public final class NexusClient implements ClientModInitializer {
         GUI_SCALE("GUI Scale", "getGuiScale", 3, Group.HUD),
         SPRINT_TOGGLE("Toggle Sprint", "getSprintToggled", true, Group.HUD),
         COORDINATES_HUD("Coordinates HUD", "", true, Group.HUD),
+        STATUS_ISLAND("FPS / Ping / Clock Island", "", true, Group.HUD),
+        OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
         GLINT_SPEED("Enchantment Glint Speed", "getGlintSpeed", 0.5, Group.QUALITY),
@@ -101,7 +168,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -116,6 +183,8 @@ public final class NexusClient implements ClientModInitializer {
 
         String displayValue(MinecraftClient client) {
             if (this == COORDINATES_HUD) return coordinatesHudEnabled ? "ON" : "OFF";
+            if (this == STATUS_ISLAND) return statusIslandEnabled ? "ON" : "OFF";
+            if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
                 if (current instanceof Boolean b) return b ? "ON" : "OFF";
@@ -130,10 +199,9 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         void toggle(MinecraftClient client) {
-            if (this == COORDINATES_HUD) {
-                coordinatesHudEnabled = !coordinatesHudEnabled;
-                return;
-            }
+            if (this == COORDINATES_HUD) { coordinatesHudEnabled = !coordinatesHudEnabled; return; }
+            if (this == STATUS_ISLAND) { statusIslandEnabled = !statusIslandEnabled; return; }
+            if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
                 Object current = option.getClass().getMethod("getValue").invoke(option);
