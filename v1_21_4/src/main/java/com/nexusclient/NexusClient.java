@@ -53,6 +53,11 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean hitMarkerEnabled = true;
     private static boolean optimizationEnabled = false;
     private static int accentThemeIndex = 0;
+    private static int hudPanelOpacityIndex = 2;
+    private static final int[] HUD_PANEL_ALPHA = {0x80, 0xA0, 0xC0, 0xE0};
+    private static final String[] HUD_PANEL_OPACITY_LABELS = {"50%", "63%", "75%", "88%"};
+    private static int hudPanelBackgroundColor() { return (HUD_PANEL_ALPHA[Math.floorMod(hudPanelOpacityIndex, HUD_PANEL_ALPHA.length)] << 24) | 0x00101724; }
+    private static String hudPanelOpacityLabel() { return HUD_PANEL_OPACITY_LABELS[Math.floorMod(hudPanelOpacityIndex, HUD_PANEL_OPACITY_LABELS.length)]; }
     private static final String[] ACCENT_THEME_NAMES = {"MINT", "PURPLE", "BLUE", "ROSE", "ORANGE", "ICE"};
     private static final int[] ACCENT_THEME_COLORS = {0xFF55D6BE, 0xFFB48CFF, 0xFF65A8FF, 0xFFFF7FA8, 0xFFFFAD66, 0xFFE8F0FF};
     private static final int[] ACCENT_THEME_SOFT_COLORS = {0xFFB8FFF0, 0xFFE0CCFF, 0xFFD0E4FF, 0xFFFFD2E0, 0xFFFFE0C2, 0xFFFFFFFF};
@@ -91,6 +96,7 @@ public final class NexusClient implements ClientModInitializer {
             targetHudEnabled = Boolean.parseBoolean(properties.getProperty("targetHud", "true"));
             hitMarkerEnabled = Boolean.parseBoolean(properties.getProperty("hitMarker", "true"));
             accentThemeIndex = Math.floorMod(Integer.parseInt(properties.getProperty("accentTheme", "0")), ACCENT_THEME_NAMES.length);
+            hudPanelOpacityIndex = Math.floorMod(Integer.parseInt(properties.getProperty("hudPanelOpacity", "2")), HUD_PANEL_ALPHA.length);
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -115,6 +121,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("targetHud", Boolean.toString(targetHudEnabled));
         properties.setProperty("hitMarker", Boolean.toString(hitMarkerEnabled));
         properties.setProperty("accentTheme", Integer.toString(accentThemeIndex));
+        properties.setProperty("hudPanelOpacity", Integer.toString(hudPanelOpacityIndex));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -227,7 +234,7 @@ public final class NexusClient implements ClientModInitializer {
         int x = centerX + 82;
         int y = client.getWindow().getScaledHeight() / 2 - 34;
         int width = 132;
-        context.fill(x, y, x + width, y + 42, 0xD8101724);
+        context.fill(x, y, x + width, y + 42, hudPanelBackgroundColor());
         context.fill(x, y, x + width, y + 2, accentColor());
         context.drawText(client.textRenderer, name, x + 9, y + 7, 0xFFE8EEF7, true);
         String healthText = String.format(java.util.Locale.ROOT, "%.1f / %.1f HP", health, maxHealth);
@@ -594,6 +601,7 @@ public final class NexusClient implements ClientModInitializer {
         TARGET_HUD("Target HUD", "", true, Group.HUD),
         HIT_MARKER("Hit Marker", "", true, Group.HUD),
         COLOR_THEME("Accent Color Theme", "", true, Group.QUALITY),
+        HUD_PANEL_OPACITY("HUD Panel Opacity", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -631,7 +639,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == HUD_PANEL_OPACITY || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -662,6 +670,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == TARGET_HUD) return targetHudEnabled ? "ON" : "OFF";
             if (this == HIT_MARKER) return hitMarkerEnabled ? "ON" : "OFF";
             if (this == COLOR_THEME) return accentThemeName();
+            if (this == HUD_PANEL_OPACITY) return hudPanelOpacityLabel();
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -694,6 +703,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == TARGET_HUD) { targetHudEnabled = !targetHudEnabled; saveConfig(); return; }
             if (this == HIT_MARKER) { hitMarkerEnabled = !hitMarkerEnabled; saveConfig(); return; }
             if (this == COLOR_THEME) { accentThemeIndex = (accentThemeIndex + 1) % ACCENT_THEME_NAMES.length; saveConfig(); return; }
+            if (this == HUD_PANEL_OPACITY) { hudPanelOpacityIndex = (hudPanelOpacityIndex + 1) % HUD_PANEL_ALPHA.length; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -868,7 +878,7 @@ public final class NexusClient implements ClientModInitializer {
                 if (y + CARD_HEIGHT < viewportTop || y > viewportBottom) continue;
                 boolean available = module.supported(MinecraftClient.getInstance());
                 String state = module.displayValue(MinecraftClient.getInstance());
-                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME;
+                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY;
                 boolean hover = mouseX >= x && mouseX <= x + cardWidth && mouseY >= y && mouseY <= y + CARD_HEIGHT
                     && mouseY >= viewportTop && mouseY <= viewportBottom;
                 fill(context, x, y, x + cardWidth, y + CARD_HEIGHT,
@@ -879,12 +889,12 @@ public final class NexusClient implements ClientModInitializer {
                     available ? 0xFFE6ECF4 : 0xFF78879A, false);
                 String description = moduleDescription(module);
                 context.drawText(textRenderer, description, x + 13, y + 27, 0xFF8798AD, false);
-                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : state) : "UNAVAILABLE";
+                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : module == OptionModule.HUD_PANEL_OPACITY ? "OPACITY  ·  " + state : state) : "UNAVAILABLE";
                 context.drawText(textRenderer, status, x + 13, y + 49,
                     enabled ? accentColor() : 0xFF8292A7, false);
-                if (module == OptionModule.COLOR_THEME) {
+                if (module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY) {
                     fill(context, x + cardWidth - 38, y + 25, x + cardWidth - 20, y + 43, accentColor());
-                    fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, accentSoftColor());
+                    fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, module == OptionModule.COLOR_THEME ? accentSoftColor() : hudPanelBackgroundColor());
                 } else {
                     int toggleX = x + cardWidth - 43;
                     int toggleY = y + 26;
@@ -1028,6 +1038,7 @@ public final class NexusClient implements ClientModInitializer {
                 case TARGET_HUD -> "Shows the name and health of the living entity under your crosshair.";
                 case HIT_MARKER -> "Displays a brief cross-shaped marker when the targeted living entity is hurt.";
                 case COLOR_THEME -> "Changes the accent color across the menu, crosshair and visual HUD elements. Click to cycle palettes.";
+                case HUD_PANEL_OPACITY -> "Adjusts the transparency of custom HUD panel backgrounds. Click to cycle opacity levels.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
