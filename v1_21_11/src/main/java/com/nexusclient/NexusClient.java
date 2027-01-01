@@ -582,8 +582,11 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+            double mouseX = click.x();
+            double mouseY = click.y();
+            int button = click.button();
+            if (button != 0) return super.mouseClicked(click, doubled);
             if (mouseX < left || mouseX > left + panelWidth || mouseY < top || mouseY > top + panelHeight) {
                 close();
                 return true;
