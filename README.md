@@ -93,3 +93,5 @@ These three HUD modules have individual persistent toggles in the HUD category. 
 - Global accent themes: the Quality category includes an Accent Color Theme selector. Click it to cycle Mint, Purple, Blue, Rose, Orange and Ice. The selected palette is saved in `config/nexus-client.properties` and recolors the client menu, HUD accents, custom crosshair, keystrokes and other accent elements. Health/danger indicators retain semantic warning colors for readability.
 
 - HUD panel opacity: the HUD category includes a `HUD Panel Opacity` selector with four transparency levels (50%, 63%, 75%, 88%). It applies to the custom HUD panel backgrounds and is saved in `config/nexus-client.properties`.
+
+- Global HUD scale: the HUD category includes a `HUD Scale` selector with five presets (75%, 85%, 100%, 115%, 125%). It scales all Nexus custom HUD visuals together around the screen center and persists in `config/nexus-client.properties`.
