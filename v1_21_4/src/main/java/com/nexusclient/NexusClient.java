@@ -39,6 +39,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean compassHudEnabled = true;
     private static boolean keystrokesHudEnabled = true;
     private static boolean effectsHudEnabled = true;
+    private static boolean durabilityHudEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -59,6 +60,7 @@ public final class NexusClient implements ClientModInitializer {
             compassHudEnabled = Boolean.parseBoolean(properties.getProperty("compassHud", "true"));
             keystrokesHudEnabled = Boolean.parseBoolean(properties.getProperty("keystrokesHud", "true"));
             effectsHudEnabled = Boolean.parseBoolean(properties.getProperty("effectsHud", "true"));
+            durabilityHudEnabled = Boolean.parseBoolean(properties.getProperty("durabilityHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -73,6 +75,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("compassHud", Boolean.toString(compassHudEnabled));
         properties.setProperty("keystrokesHud", Boolean.toString(keystrokesHudEnabled));
         properties.setProperty("effectsHud", Boolean.toString(effectsHudEnabled));
+        properties.setProperty("durabilityHud", Boolean.toString(durabilityHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -105,6 +108,7 @@ public final class NexusClient implements ClientModInitializer {
             if (compassHudEnabled) renderCompassHud(client, context);
             if (keystrokesHudEnabled) renderKeystrokesHud(client, context);
             if (effectsHudEnabled) renderEffectsHud(client, context);
+            if (durabilityHudEnabled) renderDurabilityHud(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -194,6 +198,35 @@ public final class NexusClient implements ClientModInitializer {
                 context.fill(x + 154 - width, y + row * 17 - 2, x + 154, y + row * 17 + 13, 0xB8101724);
                 context.drawText(client.textRenderer, line, x + 160 - width, y + row * 17, 0xFFE8EEF7, true);
                 row++;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+    }
+
+    private static void renderDurabilityHud(MinecraftClient client, DrawContext context) {
+        try {
+            Object inventory = client.player.getClass().getMethod("getInventory").invoke(client.player);
+            Object armorRaw = inventory.getClass().getField("armor").get(inventory);
+            if (!(armorRaw instanceof Iterable<?> armor)) return;
+            int screenWidth = client.getWindow().getScaledWidth();
+            int y = client.getWindow().getScaledHeight() - 112;
+            int row = 0;
+            for (Object stack : armor) {
+                if (stack == null) continue;
+                int maxDamage = ((Number) stack.getClass().getMethod("getMaxDamage").invoke(stack)).intValue();
+                if (maxDamage <= 0) continue;
+                int damage = ((Number) stack.getClass().getMethod("getDamage").invoke(stack)).intValue();
+                int remaining = Math.max(0, maxDamage - damage);
+                float ratio = remaining / (float) maxDamage;
+                String label = "ARMOR " + remaining + " / " + maxDamage;
+                int x = screenWidth - 142;
+                int yy = y + row * 18;
+                context.fill(x - 5, yy - 3, screenWidth - 8, yy + 13, 0xB8101724);
+                context.drawText(client.textRenderer, label, x, yy, 0xFFE8EEF7, true);
+                int color = ratio > 0.5f ? 0xFF55D6BE : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
+                context.fill(x, yy + 10, screenWidth - 14, yy + 12, 0xFF344154);
+                context.fill(x, yy + 10, x + Math.round(122 * ratio), yy + 12, color);
+                row++;
+                if (row >= 4) break;
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
     }
@@ -299,6 +332,7 @@ public final class NexusClient implements ClientModInitializer {
         COMPASS_HUD("Direction / Compass HUD", "", true, Group.HUD),
         KEYSTROKES_HUD("WASD / Jump Keystrokes HUD", "", true, Group.HUD),
         EFFECTS_HUD("Active Effects HUD", "", true, Group.HUD),
+        DURABILITY_HUD("Armor Durability HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -336,7 +370,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -357,6 +391,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == COMPASS_HUD) return compassHudEnabled ? "ON" : "OFF";
             if (this == KEYSTROKES_HUD) return keystrokesHudEnabled ? "ON" : "OFF";
             if (this == EFFECTS_HUD) return effectsHudEnabled ? "ON" : "OFF";
+            if (this == DURABILITY_HUD) return durabilityHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -379,6 +414,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == COMPASS_HUD) { compassHudEnabled = !compassHudEnabled; saveConfig(); return; }
             if (this == KEYSTROKES_HUD) { keystrokesHudEnabled = !keystrokesHudEnabled; saveConfig(); return; }
             if (this == EFFECTS_HUD) { effectsHudEnabled = !effectsHudEnabled; saveConfig(); return; }
+            if (this == DURABILITY_HUD) { durabilityHudEnabled = !durabilityHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
