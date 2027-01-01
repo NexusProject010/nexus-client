@@ -297,14 +297,14 @@ public final class NexusClient implements ClientModInitializer {
                 int column = i % 2;
                 int row = i / 2;
                 int x = contentX + column * 196;
-                int y = top + 82 + row * 66;
+                int y = top + 82 + row * 48;
                 boolean available = module.supported(client);
                 String state = module.displayValue(client);
                 String label = available ? module.label + "  ·  " + state : module.label + "  ·  N/A";
                 ButtonWidget button = ButtonWidget.builder(Text.literal(label), b -> {
                     module.toggle(MinecraftClient.getInstance());
                     clearAndInit();
-                }).dimensions(x, y, 184, 48).build();
+                }).dimensions(x, y, 184, 42).build();
                 button.active = available;
                 addDrawableChild(button);
             }
