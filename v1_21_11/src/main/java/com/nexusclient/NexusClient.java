@@ -163,44 +163,48 @@ public final class NexusClient implements ClientModInitializer {
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
     }
 
-    private static void renderHitMarker(MinecraftClient client, DrawContext context) {
-        if (!(client.crosshairTarget instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)) return;
-        try {
-            Class<?> type = target.getClass();
-            int hurtTime = 0;
-            while (type != null) {
-                try {
-                    java.lang.reflect.Field field = type.getDeclaredField("hurtTime");
-                    field.setAccessible(true);
-                    hurtTime = field.getInt(target);
-                    break;
-                } catch (NoSuchFieldException ignored) { type = type.getSuperclass(); }
-            }
-            if (hurtTime <= 0) return;
-            int centerX = client.getWindow().getScaledWidth() / 2;
-            int centerY = client.getWindow().getScaledHeight() / 2;
-            int alpha = Math.min(255, 150 + hurtTime * 18);
-            int color = (alpha << 24) | 0xFFFFFF;
-            int shadow = 0xB9000000;
-            for (int i = 0; i < 4; i++) {
-                int offset = 5 + i;
-                int x1 = centerX - offset;
-                int x2 = centerX + offset;
-                int y1 = centerY - offset;
-                int y2 = centerY + offset;
-                context.fill(x1 - 1, y1 - 1, x1 + 2, y1 + 2, shadow);
-                context.fill(x2 - 1, y1 - 1, x2 + 2, y1 + 2, shadow);
-                context.fill(x1 - 1, y2 - 1, x1 + 2, y2 + 2, shadow);
-                context.fill(x2 - 1, y2 - 1, x2 + 2, y2 + 2, shadow);
-                context.fill(x1, y1, x1 + 1, y1 + 1, color);
-                context.fill(x2, y1, x2 + 1, y1 + 1, color);
-                context.fill(x1, y2, x1 + 1, y2 + 1, color);
-                context.fill(x2, y2, x2 + 1, y2 + 1, color);
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) { }
-    }
+    private static java.util.UUID hitMarkerTargetId;
+    private static float hitMarkerLastHealth = -1.0f;
+    private static int hitMarkerFrames;
 
+    private static void renderHitMarker(MinecraftClient client, DrawContext context) {
+        if (client.crosshairTarget instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LivingEntity target && target.isAlive()) {
+            java.util.UUID targetId = target.getUuid();
+            float currentHealth = target.getHealth() + target.getAbsorptionAmount();
+            if (!targetId.equals(hitMarkerTargetId)) {
+                hitMarkerTargetId = targetId;
+                hitMarkerLastHealth = currentHealth;
+            } else {
+                if (hitMarkerLastHealth >= 0.0f && currentHealth < hitMarkerLastHealth - 0.01f) {
+                    hitMarkerFrames = 8;
+                }
+                hitMarkerLastHealth = currentHealth;
+            }
+        }
+        if (hitMarkerFrames <= 0) return;
+        hitMarkerFrames--;
+        int centerX = client.getWindow().getScaledWidth() / 2;
+        int centerY = client.getWindow().getScaledHeight() / 2;
+        int alpha = 100 + hitMarkerFrames * 19;
+        int color = (alpha << 24) | 0xFFFFFF;
+        int shadow = 0xB9000000;
+        for (int i = 0; i < 4; i++) {
+            int offset = 5 + i;
+            int x1 = centerX - offset;
+            int x2 = centerX + offset;
+            int y1 = centerY - offset;
+            int y2 = centerY + offset;
+            context.fill(x1 - 1, y1 - 1, x1 + 2, y1 + 2, shadow);
+            context.fill(x2 - 1, y1 - 1, x2 + 2, y1 + 2, shadow);
+            context.fill(x1 - 1, y2 - 1, x1 + 2, y2 + 2, shadow);
+            context.fill(x2 - 1, y2 - 1, x2 + 2, y2 + 2, shadow);
+            context.fill(x1, y1, x1 + 1, y1 + 1, color);
+            context.fill(x2, y1, x2 + 1, y1 + 1, color);
+            context.fill(x1, y2, x1 + 1, y2 + 1, color);
+            context.fill(x2, y2, x2 + 1, y2 + 1, color);
+        }
+    }
     private static void renderTargetHud(MinecraftClient client, DrawContext context) {
         if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
         if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) return;
