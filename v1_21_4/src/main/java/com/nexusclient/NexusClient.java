@@ -57,7 +57,8 @@ public final class NexusClient implements ClientModInitializer {
             biomeHudEnabled = Boolean.parseBoolean(properties.getProperty("biomeHud", "true"));
             playerStatusHudEnabled = Boolean.parseBoolean(properties.getProperty("playerStatusHud", "true"));
             compassHudEnabled = Boolean.parseBoolean(properties.getProperty("compassHud", "true"));
-            keystrokesHudEnabled = Boolean.parseBoolean(properties.getProperty("keystrokesHud", "true"));\n            effectsHudEnabled = Boolean.parseBoolean(properties.getProperty("effectsHud", "true"));
+            keystrokesHudEnabled = Boolean.parseBoolean(properties.getProperty("keystrokesHud", "true"));
+            effectsHudEnabled = Boolean.parseBoolean(properties.getProperty("effectsHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -70,7 +71,8 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("biomeHud", Boolean.toString(biomeHudEnabled));
         properties.setProperty("playerStatusHud", Boolean.toString(playerStatusHudEnabled));
         properties.setProperty("compassHud", Boolean.toString(compassHudEnabled));
-        properties.setProperty("keystrokesHud", Boolean.toString(keystrokesHudEnabled));\n        properties.setProperty("effectsHud", Boolean.toString(effectsHudEnabled));
+        properties.setProperty("keystrokesHud", Boolean.toString(keystrokesHudEnabled));
+        properties.setProperty("effectsHud", Boolean.toString(effectsHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -101,7 +103,8 @@ public final class NexusClient implements ClientModInitializer {
             if (statusIslandEnabled) renderStatusIsland(client, context);
             if (playerStatusHudEnabled) renderPlayerStatusHud(client, context);
             if (compassHudEnabled) renderCompassHud(client, context);
-            if (keystrokesHudEnabled) renderKeystrokesHud(client, context);\n            if (effectsHudEnabled) renderEffectsHud(client, context);
+            if (keystrokesHudEnabled) renderKeystrokesHud(client, context);
+            if (effectsHudEnabled) renderEffectsHud(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -294,7 +297,8 @@ public final class NexusClient implements ClientModInitializer {
         BIOME_HUD("Biome / Dimension HUD", "", true, Group.HUD),
         PLAYER_STATUS_HUD("Health / Food / Armor HUD", "", true, Group.HUD),
         COMPASS_HUD("Direction / Compass HUD", "", true, Group.HUD),
-        KEYSTROKES_HUD("WASD / Jump Keystrokes HUD", "", true, Group.HUD),\n        EFFECTS_HUD("Active Effects HUD", "", true, Group.HUD),
+        KEYSTROKES_HUD("WASD / Jump Keystrokes HUD", "", true, Group.HUD),
+        EFFECTS_HUD("Active Effects HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -351,7 +355,8 @@ public final class NexusClient implements ClientModInitializer {
             if (this == BIOME_HUD) return biomeHudEnabled ? "ON" : "OFF";
             if (this == PLAYER_STATUS_HUD) return playerStatusHudEnabled ? "ON" : "OFF";
             if (this == COMPASS_HUD) return compassHudEnabled ? "ON" : "OFF";
-            if (this == KEYSTROKES_HUD) return keystrokesHudEnabled ? "ON" : "OFF";\n            if (this == EFFECTS_HUD) return effectsHudEnabled ? "ON" : "OFF";
+            if (this == KEYSTROKES_HUD) return keystrokesHudEnabled ? "ON" : "OFF";
+            if (this == EFFECTS_HUD) return effectsHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -372,7 +377,8 @@ public final class NexusClient implements ClientModInitializer {
             if (this == BIOME_HUD) { biomeHudEnabled = !biomeHudEnabled; saveConfig(); return; }
             if (this == PLAYER_STATUS_HUD) { playerStatusHudEnabled = !playerStatusHudEnabled; saveConfig(); return; }
             if (this == COMPASS_HUD) { compassHudEnabled = !compassHudEnabled; saveConfig(); return; }
-            if (this == KEYSTROKES_HUD) { keystrokesHudEnabled = !keystrokesHudEnabled; saveConfig(); return; }\n            if (this == EFFECTS_HUD) { effectsHudEnabled = !effectsHudEnabled; saveConfig(); return; }
+            if (this == KEYSTROKES_HUD) { keystrokesHudEnabled = !keystrokesHudEnabled; saveConfig(); return; }
+            if (this == EFFECTS_HUD) { effectsHudEnabled = !effectsHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
