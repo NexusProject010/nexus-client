@@ -36,6 +36,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean statusIslandEnabled = true;
     private static boolean biomeHudEnabled = true;
     private static boolean playerStatusHudEnabled = true;
+    private static boolean compassHudEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -53,6 +54,7 @@ public final class NexusClient implements ClientModInitializer {
             statusIslandEnabled = Boolean.parseBoolean(properties.getProperty("statusIsland", "true"));
             biomeHudEnabled = Boolean.parseBoolean(properties.getProperty("biomeHud", "true"));
             playerStatusHudEnabled = Boolean.parseBoolean(properties.getProperty("playerStatusHud", "true"));
+            compassHudEnabled = Boolean.parseBoolean(properties.getProperty("compassHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -64,6 +66,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("statusIsland", Boolean.toString(statusIslandEnabled));
         properties.setProperty("biomeHud", Boolean.toString(biomeHudEnabled));
         properties.setProperty("playerStatusHud", Boolean.toString(playerStatusHudEnabled));
+        properties.setProperty("compassHud", Boolean.toString(compassHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -93,6 +96,7 @@ public final class NexusClient implements ClientModInitializer {
             if (client.player == null || client.world == null || client.options.hudHidden) return;
             if (statusIslandEnabled) renderStatusIsland(client, context);
             if (playerStatusHudEnabled) renderPlayerStatusHud(client, context);
+            if (compassHudEnabled) renderCompassHud(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -133,6 +137,19 @@ public final class NexusClient implements ClientModInitializer {
         context.drawText(client.textRenderer, "PING " + (ping < 0 ? "--" : ping + "ms"), x + 129, y + 12, 0xFFFFFFFF, false);
         context.drawText(client.textRenderer, "KYIV " + kyiv, x + 201, y + 7, 0xFFB9C7D9, false);
         context.drawText(client.textRenderer, "MSK " + moscow, x + 201, y + 18, 0xFFB9C7D9, false);
+    }
+
+    private static void renderCompassHud(MinecraftClient client, DrawContext context) {
+        String[] directions = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        int index = Math.floorMod((int) Math.floor((client.player.getYaw() + 22.5f) / 45.0f), 8);
+        String direction = directions[index];
+        int x = client.getWindow().getScaledWidth() - 76;
+        int y = 8;
+        context.fill(x - 8, y - 5, x + 66, y + 22, 0xB8101724);
+        context.fill(x - 8, y - 5, x + 66, y - 4, 0xFF55D6BE);
+        context.drawText(client.textRenderer, "FACING", x, y, 0xFF8494AA, false);
+        int color = direction.equals("N") ? 0xFFFF777F : 0xFFE8EEF7;
+        context.drawText(client.textRenderer, direction, x, y + 11, color, false);
     }
 
     private static void renderPlayerStatusHud(MinecraftClient client, DrawContext context) {
@@ -220,6 +237,7 @@ public final class NexusClient implements ClientModInitializer {
         STATUS_ISLAND("FPS / Ping / Clock Island", "", true, Group.HUD),
         BIOME_HUD("Biome / Dimension HUD", "", true, Group.HUD),
         PLAYER_STATUS_HUD("Health / Food / Armor HUD", "", true, Group.HUD),
+        COMPASS_HUD("Direction / Compass HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -257,7 +275,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -275,6 +293,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == STATUS_ISLAND) return statusIslandEnabled ? "ON" : "OFF";
             if (this == BIOME_HUD) return biomeHudEnabled ? "ON" : "OFF";
             if (this == PLAYER_STATUS_HUD) return playerStatusHudEnabled ? "ON" : "OFF";
+            if (this == COMPASS_HUD) return compassHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -294,6 +313,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == STATUS_ISLAND) { statusIslandEnabled = !statusIslandEnabled; saveConfig(); return; }
             if (this == BIOME_HUD) { biomeHudEnabled = !biomeHudEnabled; saveConfig(); return; }
             if (this == PLAYER_STATUS_HUD) { playerStatusHudEnabled = !playerStatusHudEnabled; saveConfig(); return; }
+            if (this == COMPASS_HUD) { compassHudEnabled = !compassHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
