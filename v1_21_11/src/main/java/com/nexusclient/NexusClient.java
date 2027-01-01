@@ -545,6 +545,7 @@ public final class NexusClient implements ClientModInitializer {
         private int left, top, panelWidth, panelHeight, sidebarWidth, scroll;
         private String searchQuery = "";
         private boolean searchFocused;
+        private boolean activeOnly;
         private static final int CARD_HEIGHT = 68;
         private static final int CARD_GAP = 10;
 
@@ -607,17 +608,27 @@ public final class NexusClient implements ClientModInitializer {
             int contentRight = left + panelWidth - 18;
             int contentWidth = contentRight - contentX;
             String heading = searchQuery.isEmpty() ? selected.name() : "SEARCH RESULTS";
+            if (activeOnly) heading = "ACTIVE MODULES";
             List<OptionModule> visible = visibleModules();
             context.drawText(textRenderer, heading, contentX, top + 82, 0xFFF0F4FA, false);
             context.drawText(textRenderer, visible.size() + " MODULES  ·  CLICK A CARD TO TOGGLE",
                 contentX, top + 98, 0xFF8192A8, false);
             int searchX = contentRight - 205;
             int searchY = top + 80;
+            int filterX = searchX - 96;
+            fill(context, filterX, searchY, filterX + 88, searchY + 25,
+                activeOnly ? 0xFF203B43 : 0xFF192433);
+            fill(context, filterX, searchY, filterX + 88, searchY + 1,
+                activeOnly ? 0xFF53D8C2 : 0xFF34465B);
+            context.drawText(textRenderer, activeOnly ? "●  ACTIVE" : "○  ALL", filterX + 10, searchY + 9,
+                activeOnly ? 0xFFB8FFF0 : 0xFF8A9AB0, false);
             fill(context, searchX, searchY, contentRight, searchY + 25, searchFocused ? 0xFF263B48 : 0xFF192433);
             fill(context, searchX, searchY, contentRight, searchY + 1, searchFocused ? 0xFF53D8C2 : 0xFF34465B);
-            String searchLabel = searchQuery.isEmpty() ? "⌕  SEARCH MODULES" : "⌕  " + searchQuery;
+            String shownQuery = searchQuery.length() > 18 ? searchQuery.substring(0, 18) + "…" : searchQuery;
+            String searchLabel = searchQuery.isEmpty() ? "⌕  SEARCH MODULES" : "⌕  " + shownQuery;
             context.drawText(textRenderer, searchLabel, searchX + 9, searchY + 9,
                 searchQuery.isEmpty() ? 0xFF71849B : 0xFFEAFBF8, false);
+            if (!searchQuery.isEmpty()) context.drawText(textRenderer, "×", contentRight - 15, searchY + 8, 0xFF9BAABD, false);
             if (searchFocused) fill(context, searchX + 8 + textRenderer.getWidth(searchLabel), searchY + 7,
                 searchX + 9 + textRenderer.getWidth(searchLabel), searchY + 18, 0xFF53D8C2);
             fill(context, contentX, top + 116, contentRight, top + 117, 0xFF263448);
@@ -685,8 +696,18 @@ public final class NexusClient implements ClientModInitializer {
             }
             int searchX = left + panelWidth - 18 - 205;
             int searchY = top + 80;
+            int filterX = searchX - 96;
+            if (mouseX >= filterX && mouseX <= filterX + 88 && mouseY >= searchY && mouseY <= searchY + 25) {
+                activeOnly = !activeOnly;
+                scroll = 0;
+                return true;
+            }
             if (mouseX >= searchX && mouseX <= left + panelWidth - 18 && mouseY >= searchY && mouseY <= searchY + 25) {
-                searchFocused = true;
+                if (!searchQuery.isEmpty() && mouseX >= left + panelWidth - 38) {
+                    searchQuery = "";
+                    scroll = 0;
+                    searchFocused = false;
+                } else searchFocused = true;
                 return true;
             }
             searchFocused = false;
@@ -746,11 +767,11 @@ public final class NexusClient implements ClientModInitializer {
             List<OptionModule> result = new ArrayList<>();
             String query = searchQuery.toLowerCase(java.util.Locale.ROOT).trim();
             for (OptionModule module : OptionModule.values()) {
-                if (query.isEmpty() ? module.group == selected
+                boolean matchesText = query.isEmpty() ? module.group == selected
                     : module.label.toLowerCase(java.util.Locale.ROOT).contains(query)
-                        || module.group.name().toLowerCase(java.util.Locale.ROOT).contains(query)) {
-                    result.add(module);
-                }
+                        || module.group.name().toLowerCase(java.util.Locale.ROOT).contains(query);
+                boolean enabled = "ON".equals(module.displayValue(MinecraftClient.getInstance()));
+                if (matchesText && (!activeOnly || enabled)) result.add(module);
             }
             return result;
         }
