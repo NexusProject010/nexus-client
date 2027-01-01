@@ -20,6 +20,7 @@ import java.util.Properties;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.Registries;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.input.CharInput;
@@ -46,6 +47,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean crosshairAccentEnabled = true;
     private static boolean attackCooldownHudEnabled = true;
     private static boolean lowHealthWarningEnabled = true;
+    private static boolean totemCounterEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -71,6 +73,7 @@ public final class NexusClient implements ClientModInitializer {
             crosshairAccentEnabled = Boolean.parseBoolean(properties.getProperty("crosshairAccent", "true"));
             attackCooldownHudEnabled = Boolean.parseBoolean(properties.getProperty("attackCooldownHud", "true"));
             lowHealthWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowHealthWarning", "true"));
+            totemCounterEnabled = Boolean.parseBoolean(properties.getProperty("totemCounter", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -90,6 +93,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("crosshairAccent", Boolean.toString(crosshairAccentEnabled));
         properties.setProperty("attackCooldownHud", Boolean.toString(attackCooldownHudEnabled));
         properties.setProperty("lowHealthWarning", Boolean.toString(lowHealthWarningEnabled));
+        properties.setProperty("totemCounter", Boolean.toString(totemCounterEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -127,6 +131,7 @@ public final class NexusClient implements ClientModInitializer {
             if (crosshairAccentEnabled) renderCrosshairAccent(client, context);
             if (attackCooldownHudEnabled) renderAttackCooldownHud(client, context);
             if (lowHealthWarningEnabled) renderLowHealthWarning(client, context);
+            if (totemCounterEnabled) renderTotemCounter(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -142,6 +147,32 @@ public final class NexusClient implements ClientModInitializer {
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderTotemCounter(MinecraftClient client, DrawContext context) {
+        try {
+            Object inventory = client.player.getClass().getMethod("getInventory").invoke(client.player);
+            int count = 0;
+            for (String fieldName : new String[] {"main", "offHand"}) {
+                Object raw = inventory.getClass().getField(fieldName).get(inventory);
+                if (!(raw instanceof Iterable<?> stacks)) continue;
+                for (Object stack : stacks) {
+                    Object item = stack.getClass().getMethod("getItem").invoke(stack);
+                    if ("minecraft:totem_of_undying".equals(Registries.ITEM.getId((net.minecraft.item.Item) item).toString())) {
+                        count += ((Number) stack.getClass().getMethod("getCount").invoke(stack)).intValue();
+                    }
+                }
+            }
+            String label = "TOTEMS  " + count;
+            int screenWidth = client.getWindow().getScaledWidth();
+            int x = screenWidth / 2 - 43;
+            int y = client.getWindow().getScaledHeight() - 55;
+            int width = client.textRenderer.getWidth(label) + 20;
+            int accent = count > 0 ? 0xFF55D6BE : 0xFFE86B78;
+            context.fill(x, y, x + width, y + 22, 0xD8101724);
+            context.fill(x, y, x + width, y + 2, accent);
+            context.drawText(client.textRenderer, label, x + 10, y + 8, 0xFFE8EEF7, true);
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
     }
 
     private static void renderLowHealthWarning(MinecraftClient client, DrawContext context) {
@@ -429,6 +460,7 @@ public final class NexusClient implements ClientModInitializer {
         CROSSHAIR_ACCENT("Custom Crosshair Accent", "", true, Group.HUD),
         ATTACK_COOLDOWN_HUD("Attack Cooldown HUD", "", true, Group.HUD),
         LOW_HEALTH_WARNING("Low Health Warning", "", true, Group.HUD),
+        TOTEM_COUNTER("Totem Counter HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -466,7 +498,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -492,6 +524,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == CROSSHAIR_ACCENT) return crosshairAccentEnabled ? "ON" : "OFF";
             if (this == ATTACK_COOLDOWN_HUD) return attackCooldownHudEnabled ? "ON" : "OFF";
             if (this == LOW_HEALTH_WARNING) return lowHealthWarningEnabled ? "ON" : "OFF";
+            if (this == TOTEM_COUNTER) return totemCounterEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -519,6 +552,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == CROSSHAIR_ACCENT) { crosshairAccentEnabled = !crosshairAccentEnabled; saveConfig(); return; }
             if (this == ATTACK_COOLDOWN_HUD) { attackCooldownHudEnabled = !attackCooldownHudEnabled; saveConfig(); return; }
             if (this == LOW_HEALTH_WARNING) { lowHealthWarningEnabled = !lowHealthWarningEnabled; saveConfig(); return; }
+            if (this == TOTEM_COUNTER) { totemCounterEnabled = !totemCounterEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -846,6 +880,7 @@ public final class NexusClient implements ClientModInitializer {
                 case CROSSHAIR_ACCENT -> "Adds a clean mint-colored crosshair.";
                 case ATTACK_COOLDOWN_HUD -> "Shows attack recharge below the crosshair.";
                 case LOW_HEALTH_WARNING -> "Pulsing warning when health drops to three hearts.";
+                case TOTEM_COUNTER -> "Counts totems in your inventory and offhand.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
