@@ -44,3 +44,8 @@ The prototype currently provides navigation, version selection, live Modrinth se
 - Core Nexus features are intended to remain free. Third-party mods and assets remain subject to their creators' licenses.
 
 Nexus Client is an independent project and is not affiliated with Mojang Studios or Microsoft.
+
+
+## Visual menu rework
+
+The `feature/nexus-visual-rework` branch contains a redesigned in-game menu. Option controls read and display the current Minecraft setting and are disabled when the option is not available in that Minecraft version. The visual menu branch is under CI validation and is not yet part of the main release.
