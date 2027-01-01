@@ -887,14 +887,15 @@ public final class NexusClient implements ClientModInitializer {
                 if (module == OptionModule.COLOR_THEME) {
                     fill(context, x + cardWidth - 38, y + 25, x + cardWidth - 20, y + 43, accentColor());
                     fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, accentSoftColor());
+                } else {
+                    int toggleX = x + cardWidth - 43;
+                    int toggleY = y + 26;
+                    fill(context, toggleX, toggleY, toggleX + 30, toggleY + 16,
+                        !available ? 0xFF303947 : enabled ? accentDarkColor() : 0xFF344153);
+                    fill(context, toggleX + (enabled ? 16 : 2), toggleY + 2,
+                        toggleX + (enabled ? 28 : 14), toggleY + 14,
+                        available && enabled ? accentSoftColor() : 0xFF9AA8B8);
                 }
-                int toggleX = x + cardWidth - 43;
-                int toggleY = y + 26;
-                fill(context, toggleX, toggleY, toggleX + 30, toggleY + 16,
-                    !available ? 0xFF303947 : enabled ? 0xFF286D63 : 0xFF344153);
-                fill(context, toggleX + (enabled ? 16 : 2), toggleY + 2,
-                    toggleX + (enabled ? 28 : 14), toggleY + 14,
-                    available && enabled ? 0xFFB8FFF0 : 0xFF9AA8B8);
             }
 
             fill(context, left + sidebarWidth + 16, top + panelHeight - 32,
