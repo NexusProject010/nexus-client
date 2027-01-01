@@ -75,3 +75,5 @@ This branch is still being validated by GitHub Actions and is not yet merged int
 
 ### Additional HUD module
 - Biome / Dimension HUD: displays the current biome and dimension, with a persistent toggle in the HUD category.
+
+- Active Effects HUD: displays currently active potion effects, amplifier levels, and remaining duration; toggleable in HUD settings.
