@@ -34,6 +34,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean gammaKeyWasDown;
     private static boolean coordinatesHudEnabled = true;
     private static boolean statusIslandEnabled = true;
+    private static boolean biomeHudEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -49,6 +50,7 @@ public final class NexusClient implements ClientModInitializer {
             properties.load(input);
             coordinatesHudEnabled = Boolean.parseBoolean(properties.getProperty("coordinatesHud", "true"));
             statusIslandEnabled = Boolean.parseBoolean(properties.getProperty("statusIsland", "true"));
+            biomeHudEnabled = Boolean.parseBoolean(properties.getProperty("biomeHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -58,6 +60,7 @@ public final class NexusClient implements ClientModInitializer {
         Properties properties = new Properties();
         properties.setProperty("coordinatesHud", Boolean.toString(coordinatesHudEnabled));
         properties.setProperty("statusIsland", Boolean.toString(statusIslandEnabled));
+        properties.setProperty("biomeHud", Boolean.toString(biomeHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -90,6 +93,14 @@ public final class NexusClient implements ClientModInitializer {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
                 context.drawText(client.textRenderer, coordinates, 8, 8, 0xFFFFFFFF, true);
+            }
+            if (biomeHudEnabled) {
+                var pos = client.player.getBlockPos();
+                String biome = client.world.getBiome(pos).getKey()
+                    .map(key -> key.getValue().getPath().replace('_', ' ')).orElse("unknown");
+                String dimension = client.world.getRegistryKey().getValue().getPath().replace('_', ' ');
+                context.drawText(client.textRenderer, "BIOME  " + biome + "  /  " + dimension,
+                    8, coordinatesHudEnabled ? 20 : 8, 0xFFB9C7D9, true);
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
@@ -177,6 +188,7 @@ public final class NexusClient implements ClientModInitializer {
         SPRINT_TOGGLE("Toggle Sprint", "getSprintToggled", true, Group.HUD),
         COORDINATES_HUD("Coordinates HUD", "", true, Group.HUD),
         STATUS_ISLAND("FPS / Ping / Clock Island", "", true, Group.HUD),
+        BIOME_HUD("Biome / Dimension HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -214,7 +226,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -230,6 +242,7 @@ public final class NexusClient implements ClientModInitializer {
         String displayValue(MinecraftClient client) {
             if (this == COORDINATES_HUD) return coordinatesHudEnabled ? "ON" : "OFF";
             if (this == STATUS_ISLAND) return statusIslandEnabled ? "ON" : "OFF";
+            if (this == BIOME_HUD) return biomeHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -247,6 +260,7 @@ public final class NexusClient implements ClientModInitializer {
         void toggle(MinecraftClient client) {
             if (this == COORDINATES_HUD) { coordinatesHudEnabled = !coordinatesHudEnabled; saveConfig(); return; }
             if (this == STATUS_ISLAND) { statusIslandEnabled = !statusIslandEnabled; saveConfig(); return; }
+            if (this == BIOME_HUD) { biomeHudEnabled = !biomeHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
