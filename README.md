@@ -65,7 +65,7 @@ The `feature/nexus-visual-rework` branch contains the current in-game visual cli
 
 - **World:** gamma, view distance, entity distance, lightning flash visibility, darkness effect, entity outlines.
 - **Camera:** field of view, view bobbing, auto jump, distortion effect, damage tilt.
-- **HUD:** chat opacity, chat scale, text background opacity, GUI scale, toggle sprint, coordinates, status island, biome / dimension, player health / food / armor meters, compass direction, and live WASD / jump keystrokes.
+- **HUD:** chat opacity, chat scale, text background opacity, GUI scale, toggle sprint, coordinates, status island, biome / dimension, player health / food / armor meters, compass direction, and live WASD / jump keystrokes, armor durability bars, and held-item durability.
 - **Quality:** entity shadows, enchantment glint speed and strength, biome blend, toggle sneak, low-end PC optimization, cloud render mode, particle quality, vertical sync, FPS limit, mipmap levels.
 
 The low-end optimization preset stores the previous values for the settings it changes and restores them when switched off. Option availability can vary between Minecraft versions.
@@ -77,3 +77,5 @@ This branch is still being validated by GitHub Actions and is not yet merged int
 - Biome / Dimension HUD: displays the current biome and dimension, with a persistent toggle in the HUD category.
 
 - Active Effects HUD: displays currently active potion effects, amplifier levels, and remaining duration; toggleable in HUD settings.
+- Armor Durability HUD: displays durability remaining for equipped armor pieces with warning colors.
+- Held Item Durability HUD: displays the main-hand tool's remaining durability and a compact progress bar.
