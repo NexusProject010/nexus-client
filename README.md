@@ -70,3 +70,7 @@ The `feature/nexus-visual-rework` branch contains the current in-game visual cli
 The low-end optimization preset stores the previous values for the settings it changes and restores them when switched off. Option availability can vary between Minecraft versions.
 
 This branch is still being validated by GitHub Actions and is not yet merged into the main release. A successful compile is not a substitute for in-game testing; runtime behavior and visual polish still need verification.
+
+
+### Additional HUD module
+- Biome / Dimension HUD: displays the current biome and dimension, with a persistent toggle in the HUD category.
