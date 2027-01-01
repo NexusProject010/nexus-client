@@ -80,3 +80,4 @@ This branch is still being validated by GitHub Actions and is not yet merged int
 - Armor Durability HUD: displays durability remaining for equipped armor pieces with warning colors.
 - Held Item Durability HUD: displays the main-hand tool's remaining durability and a compact progress bar.
 - Custom Crosshair Accent: adds a minimal mint crosshair overlay with dark outlines and a center marker; it can be toggled in HUD settings and is saved in the client config.
+- Attack Cooldown HUD: shows live attack-charge percentage and a compact readiness bar beneath the crosshair, with a ready-state accent; toggleable and saved in the client config.
