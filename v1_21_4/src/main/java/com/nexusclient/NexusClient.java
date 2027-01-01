@@ -20,6 +20,8 @@ import java.util.Properties;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.registry.Registries;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -47,6 +49,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean lowHealthWarningEnabled = true;
     private static boolean totemCounterEnabled = true;
     private static boolean lowDurabilityWarningEnabled = true;
+    private static boolean targetHudEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -74,6 +77,7 @@ public final class NexusClient implements ClientModInitializer {
             lowHealthWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowHealthWarning", "true"));
             totemCounterEnabled = Boolean.parseBoolean(properties.getProperty("totemCounter", "true"));
             lowDurabilityWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowDurabilityWarning", "true"));
+            targetHudEnabled = Boolean.parseBoolean(properties.getProperty("targetHud", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -95,6 +99,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("lowHealthWarning", Boolean.toString(lowHealthWarningEnabled));
         properties.setProperty("totemCounter", Boolean.toString(totemCounterEnabled));
         properties.setProperty("lowDurabilityWarning", Boolean.toString(lowDurabilityWarningEnabled));
+        properties.setProperty("targetHud", Boolean.toString(targetHudEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -134,6 +139,7 @@ public final class NexusClient implements ClientModInitializer {
             if (lowHealthWarningEnabled) renderLowHealthWarning(client, context);
             if (totemCounterEnabled) renderTotemCounter(client, context);
             if (lowDurabilityWarningEnabled) renderLowDurabilityWarning(client, context);
+            if (targetHudEnabled) renderTargetHud(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -149,6 +155,29 @@ public final class NexusClient implements ClientModInitializer {
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderTargetHud(MinecraftClient client, DrawContext context) {
+        if (!(client.crosshairTarget instanceof EntityHitResult hit)) return;
+        if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) return;
+        String name = target.getDisplayName().getString();
+        if (name.length() > 22) name = name.substring(0, 21) + "…";
+        float health = Math.max(0.0f, target.getHealth());
+        float maxHealth = Math.max(1.0f, target.getMaxHealth());
+        float ratio = Math.max(0.0f, Math.min(1.0f, health / maxHealth));
+        int centerX = client.getWindow().getScaledWidth() / 2;
+        int x = centerX + 82;
+        int y = client.getWindow().getScaledHeight() / 2 - 34;
+        int width = 132;
+        context.fill(x, y, x + width, y + 42, 0xD8101724);
+        context.fill(x, y, x + width, y + 2, 0xFF55D6BE);
+        context.drawText(client.textRenderer, name, x + 9, y + 7, 0xFFE8EEF7, true);
+        String healthText = String.format(java.util.Locale.ROOT, "%.1f / %.1f HP", health, maxHealth);
+        context.drawText(client.textRenderer, healthText, x + 9, y + 20, 0xFF9BAABD, false);
+        context.fill(x + 9, y + 33, x + width - 9, y + 37, 0xFF344154);
+        int fill = Math.round((width - 18) * ratio);
+        int color = ratio > 0.5f ? 0xFF55D6BE : ratio > 0.25f ? 0xFFFFB65C : 0xFFE86B78;
+        if (fill > 0) context.fill(x + 9, y + 33, x + 9 + fill, y + 37, color);
     }
 
     private static void renderLowDurabilityWarning(MinecraftClient client, DrawContext context) {
@@ -504,6 +533,7 @@ public final class NexusClient implements ClientModInitializer {
         LOW_HEALTH_WARNING("Low Health Warning", "", true, Group.HUD),
         TOTEM_COUNTER("Totem Counter HUD", "", true, Group.HUD),
         LOW_DURABILITY_WARNING("Low Durability Warning", "", true, Group.HUD),
+        TARGET_HUD("Target HUD", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -541,7 +571,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -569,6 +599,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == LOW_HEALTH_WARNING) return lowHealthWarningEnabled ? "ON" : "OFF";
             if (this == TOTEM_COUNTER) return totemCounterEnabled ? "ON" : "OFF";
             if (this == LOW_DURABILITY_WARNING) return lowDurabilityWarningEnabled ? "ON" : "OFF";
+            if (this == TARGET_HUD) return targetHudEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -598,6 +629,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == LOW_HEALTH_WARNING) { lowHealthWarningEnabled = !lowHealthWarningEnabled; saveConfig(); return; }
             if (this == TOTEM_COUNTER) { totemCounterEnabled = !totemCounterEnabled; saveConfig(); return; }
             if (this == LOW_DURABILITY_WARNING) { lowDurabilityWarningEnabled = !lowDurabilityWarningEnabled; saveConfig(); return; }
+            if (this == TARGET_HUD) { targetHudEnabled = !targetHudEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -924,6 +956,7 @@ public final class NexusClient implements ClientModInitializer {
                 case LOW_HEALTH_WARNING -> "Pulsing warning when health drops to three hearts.";
                 case TOTEM_COUNTER -> "Counts totems in your inventory and offhand.";
                 case LOW_DURABILITY_WARNING -> "Warns when held tools or armor drop below 15% durability.";
+                case TARGET_HUD -> "Shows the name and health of the living entity under your crosshair.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
