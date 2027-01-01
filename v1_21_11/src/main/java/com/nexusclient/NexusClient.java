@@ -64,7 +64,7 @@ public final class NexusClient implements ClientModInitializer {
         GUI_SCALE("GUI Scale", "getGuiScale", 3, Group.HUD),
         SPRINT_TOGGLE("Toggle Sprint", "getSprintToggled", true, Group.CAMERA),
         SNEAK_TOGGLE("Toggle Sneak", "getSneakToggled", true, Group.CAMERA),
-        PARTICLE_DENSITY("Particle Setting", "getParticles", null, Group.QUALITY);
+        BIOME_BLEND("Biome Blend", "getBiomeBlendRadius", 5, Group.QUALITY);
 
         final String label;
         final String getter;
