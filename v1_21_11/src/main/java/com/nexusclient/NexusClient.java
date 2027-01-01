@@ -10,6 +10,13 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
@@ -30,8 +37,41 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
+    private static Path configPath() {
+        return FabricLoader.getInstance().getConfigDir().resolve("nexus-client.properties");
+    }
+
+    private static void loadConfig() {
+        Properties properties = new Properties();
+        Path path = configPath();
+        if (!Files.isRegularFile(path)) return;
+        try (InputStream input = Files.newInputStream(path)) {
+            properties.load(input);
+            coordinatesHudEnabled = Boolean.parseBoolean(properties.getProperty("coordinatesHud", "true"));
+            statusIslandEnabled = Boolean.parseBoolean(properties.getProperty("statusIsland", "true"));
+        } catch (IOException exception) {
+            LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
+        }
+    }
+
+    private static void saveConfig() {
+        Properties properties = new Properties();
+        properties.setProperty("coordinatesHud", Boolean.toString(coordinatesHudEnabled));
+        properties.setProperty("statusIsland", Boolean.toString(statusIslandEnabled));
+        Path path = configPath();
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream output = Files.newOutputStream(path)) {
+                properties.store(output, "Nexus Client settings");
+            }
+        } catch (IOException exception) {
+            LOGGER.warn("Could not save Nexus settings: {}", exception.toString());
+        }
+    }
+
     @Override
     public void onInitializeClient() {
+        loadConfig();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.getWindow() == null) return;
             long handle = client.getWindow().getHandle();
@@ -205,8 +245,8 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         void toggle(MinecraftClient client) {
-            if (this == COORDINATES_HUD) { coordinatesHudEnabled = !coordinatesHudEnabled; return; }
-            if (this == STATUS_ISLAND) { statusIslandEnabled = !statusIslandEnabled; return; }
+            if (this == COORDINATES_HUD) { coordinatesHudEnabled = !coordinatesHudEnabled; saveConfig(); return; }
+            if (this == STATUS_ISLAND) { statusIslandEnabled = !statusIslandEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
