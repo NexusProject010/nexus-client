@@ -52,6 +52,7 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean totemCounterEnabled = true;
     private static boolean lowDurabilityWarningEnabled = true;
     private static boolean targetHudEnabled = true;
+    private static boolean hitMarkerEnabled = true;
     private static boolean optimizationEnabled = false;
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
@@ -80,6 +81,7 @@ public final class NexusClient implements ClientModInitializer {
             totemCounterEnabled = Boolean.parseBoolean(properties.getProperty("totemCounter", "true"));
             lowDurabilityWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowDurabilityWarning", "true"));
             targetHudEnabled = Boolean.parseBoolean(properties.getProperty("targetHud", "true"));
+            hitMarkerEnabled = Boolean.parseBoolean(properties.getProperty("hitMarker", "true"));
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -102,6 +104,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("totemCounter", Boolean.toString(totemCounterEnabled));
         properties.setProperty("lowDurabilityWarning", Boolean.toString(lowDurabilityWarningEnabled));
         properties.setProperty("targetHud", Boolean.toString(targetHudEnabled));
+        properties.setProperty("hitMarker", Boolean.toString(hitMarkerEnabled));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -142,6 +145,7 @@ public final class NexusClient implements ClientModInitializer {
             if (totemCounterEnabled) renderTotemCounter(client, context);
             if (lowDurabilityWarningEnabled) renderLowDurabilityWarning(client, context);
             if (targetHudEnabled) renderTargetHud(client, context);
+            if (hitMarkerEnabled) renderHitMarker(client, context);
             if (coordinatesHudEnabled) {
                 var pos = client.player.getBlockPos();
                 String coordinates = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
@@ -157,6 +161,44 @@ public final class NexusClient implements ClientModInitializer {
             }
         });
         LOGGER.info("Nexus Client loaded. Right Shift opens the menu; G toggles Max Gamma.");
+    }
+
+    private static void renderHitMarker(MinecraftClient client, DrawContext context) {
+        if (!(client.crosshairTarget instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)) return;
+        try {
+            Class<?> type = target.getClass();
+            int hurtTime = 0;
+            while (type != null) {
+                try {
+                    java.lang.reflect.Field field = type.getDeclaredField("hurtTime");
+                    field.setAccessible(true);
+                    hurtTime = field.getInt(target);
+                    break;
+                } catch (NoSuchFieldException ignored) { type = type.getSuperclass(); }
+            }
+            if (hurtTime <= 0) return;
+            int centerX = client.getWindow().getScaledWidth() / 2;
+            int centerY = client.getWindow().getScaledHeight() / 2;
+            int alpha = Math.min(255, 150 + hurtTime * 18);
+            int color = (alpha << 24) | 0xFFFFFF;
+            int shadow = 0xB9000000;
+            for (int i = 0; i < 4; i++) {
+                int offset = 5 + i;
+                int x1 = centerX - offset;
+                int x2 = centerX + offset;
+                int y1 = centerY - offset;
+                int y2 = centerY + offset;
+                context.fill(x1 - 1, y1 - 1, x1 + 2, y1 + 2, shadow);
+                context.fill(x2 - 1, y1 - 1, x2 + 2, y1 + 2, shadow);
+                context.fill(x1 - 1, y2 - 1, x1 + 2, y2 + 2, shadow);
+                context.fill(x2 - 1, y2 - 1, x2 + 2, y2 + 2, shadow);
+                context.fill(x1, y1, x1 + 1, y1 + 1, color);
+                context.fill(x2, y1, x2 + 1, y1 + 1, color);
+                context.fill(x1, y2, x1 + 1, y2 + 1, color);
+                context.fill(x2, y2, x2 + 1, y2 + 1, color);
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
     }
 
     private static void renderTargetHud(MinecraftClient client, DrawContext context) {
@@ -536,6 +578,7 @@ public final class NexusClient implements ClientModInitializer {
         TOTEM_COUNTER("Totem Counter HUD", "", true, Group.HUD),
         LOW_DURABILITY_WARNING("Low Durability Warning", "", true, Group.HUD),
         TARGET_HUD("Target HUD", "", true, Group.HUD),
+        HIT_MARKER("Hit Marker", "", true, Group.HUD),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -573,7 +616,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -602,6 +645,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == TOTEM_COUNTER) return totemCounterEnabled ? "ON" : "OFF";
             if (this == LOW_DURABILITY_WARNING) return lowDurabilityWarningEnabled ? "ON" : "OFF";
             if (this == TARGET_HUD) return targetHudEnabled ? "ON" : "OFF";
+            if (this == HIT_MARKER) return hitMarkerEnabled ? "ON" : "OFF";
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -632,6 +676,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == TOTEM_COUNTER) { totemCounterEnabled = !totemCounterEnabled; saveConfig(); return; }
             if (this == LOW_DURABILITY_WARNING) { lowDurabilityWarningEnabled = !lowDurabilityWarningEnabled; saveConfig(); return; }
             if (this == TARGET_HUD) { targetHudEnabled = !targetHudEnabled; saveConfig(); return; }
+            if (this == HIT_MARKER) { hitMarkerEnabled = !hitMarkerEnabled; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -962,6 +1007,7 @@ public final class NexusClient implements ClientModInitializer {
                 case TOTEM_COUNTER -> "Counts totems in your inventory and offhand.";
                 case LOW_DURABILITY_WARNING -> "Warns when held tools or armor drop below 15% durability.";
                 case TARGET_HUD -> "Shows the name and health of the living entity under your crosshair.";
+                case HIT_MARKER -> "Displays a brief cross-shaped marker when the targeted living entity is hurt.";
                 case OPTIMIZATION -> "Applies a reversible low-end preset.";
                 case ENTITY_SHADOWS -> "Toggles shadows beneath entities.";
                 case GLINT_SPEED -> "Changes the enchantment shimmer speed.";
