@@ -145,7 +145,11 @@ public final class NexusClient implements ClientModInitializer {
         BIOME_BLEND("Biome Blend", "getBiomeBlendRadius", 5, Group.QUALITY),
         SNEAK_TOGGLE("Toggle Sneak", "getSneakToggled", true, Group.QUALITY),
         CLOUDS("Cloud Render", "getCloudRenderMode", "OFF", Group.QUALITY),
-        PARTICLES("Particle Quality", "getParticles", "MINIMAL", Group.QUALITY);
+        PARTICLES("Particle Quality", "getParticles", "MINIMAL", Group.QUALITY),
+        VSYNC("Vertical Sync", "getEnableVsync", false, Group.QUALITY),
+        MAX_FPS("FPS Limit", "getMaxFps", 120, Group.QUALITY),
+        MIPMAPS("Mipmap Levels", "getMipmapLevels", 4, Group.QUALITY),
+        ENTITY_OUTLINES("Entity Outlines", "getEntityOutlines", true, Group.WORLD);
 
         final String label;
         final String getter;
