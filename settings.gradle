@@ -6,4 +6,15 @@ pluginManagement {
     }
 }
 rootProject.name = "NexusClient"
-include("v1_21_4", "v1_21_11")
+
+// Loom versions differ between Minecraft targets. CI builds one target per
+// Gradle invocation to prevent incompatible Loom classloaders from colliding.
+def nexusTarget = gradle.startParameter.projectProperties.get("nexusTarget")
+if (nexusTarget) {
+    if (!(nexusTarget in ["v1_21_4", "v1_21_11"])) {
+        throw new GradleException("Unsupported nexusTarget: " + nexusTarget)
+    }
+    include(nexusTarget)
+} else {
+    include("v1_21_4", "v1_21_11")
+}

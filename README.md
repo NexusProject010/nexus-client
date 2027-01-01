@@ -1,37 +1,46 @@
 # NEXUS CLIENT
 
-A custom Minecraft Java Edition client-side mod built with Fabric.
+A free, community-built Minecraft Java client project using Fabric.
 
 ## Supported Minecraft versions
-
-The project has two independent Gradle subprojects and produces a separate JAR for each game version:
 
 - `v1_21_4` — Minecraft Java 1.21.4
 - `v1_21_11` — Minecraft Java 1.21.11
 
-Do not mix the two JARs. Install each one only into the matching Minecraft + Fabric profile.
+Each version is built separately. Never install a JAR into a different Minecraft version.
 
 ## Requirements
 
 - JDK 21
-- IntelliJ IDEA Community Edition (recommended)
-- Internet connection for Gradle to download Minecraft/Fabric dependencies
+- Gradle (the repository currently uses the installed Gradle command)
+- Internet access for Gradle to resolve Minecraft and Fabric dependencies
 
 ## Build on Windows
 
-Open the project root in IntelliJ IDEA and import it as a Gradle project. Then run in the terminal:
+Open the project root in IntelliJ IDEA and run:
 
 ```powershell
 gradle :v1_21_4:build
 gradle :v1_21_11:build
 ```
 
-The JARs will be generated separately in each subproject's `build/libs/` folder.
+The JARs are written to each version's `build/libs/` folder.
 
-## Important
+## Automatic builds
 
-This is the starter source project, not a finished launcher or full client yet. GitHub Pages can host a Nexus website/download page, but it cannot run Minecraft Java in a browser.
+GitHub Actions builds both Minecraft targets on pushes to the main and feature branches, and on pull requests to main. Download the generated JARs from the successful workflow run's Artifacts section.
 
-Fabric version pins are starting points. Before a public release, update each subproject's Fabric Loader, Fabric API and Loom versions to the recommended versions for its exact Minecraft version using the official Fabric tooling/docs.
+## Nexus Launcher prototype
 
-Nexus Client is independent and is not affiliated with Mojang Studios or Microsoft.
+The first browser interface is in [launcher/](launcher/). When GitHub Pages is enabled for this branch, it can be opened at the repository's `/launcher/` path.
+
+The prototype currently provides navigation, version selection, live Modrinth search, project links and local PNG skin preview. It does **not** yet install Minecraft or mods, authenticate with Microsoft, or apply cosmetics to an account. A native Windows launcher and secure installation backend are still under development.
+
+## Safety and compatibility
+
+- Use official Microsoft sign-in flows only; never paste passwords or access tokens into third-party pages.
+- Review mod compatibility, dependencies and licenses before installing.
+- Capes, emotes and accessories may require compatible mods and may not be visible to players without the same system.
+- Core Nexus features are intended to remain free. Third-party mods and assets remain subject to their creators' licenses.
+
+Nexus Client is an independent project and is not affiliated with Mojang Studios or Microsoft.
