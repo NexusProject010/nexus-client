@@ -230,13 +230,13 @@ public final class NexusClient implements ClientModInitializer {
         int y = client.getWindow().getScaledHeight() / 2 - 34;
         int width = 132;
         context.fill(x, y, x + width, y + 42, 0xD8101724);
-        context.fill(x, y, x + width, y + 2, 0xFF55D6BE);
+        context.fill(x, y, x + width, y + 2, accentColor());
         context.drawText(client.textRenderer, name, x + 9, y + 7, 0xFFE8EEF7, true);
         String healthText = String.format(java.util.Locale.ROOT, "%.1f / %.1f HP", health, maxHealth);
         context.drawText(client.textRenderer, healthText, x + 9, y + 20, 0xFF9BAABD, false);
         context.fill(x + 9, y + 33, x + width - 9, y + 37, 0xFF344154);
         int fill = Math.round((width - 18) * ratio);
-        int color = ratio > 0.5f ? 0xFF55D6BE : ratio > 0.25f ? 0xFFFFB65C : 0xFFE86B78;
+        int color = ratio > 0.5f ? accentColor() : ratio > 0.25f ? 0xFFFFB65C : 0xFFE86B78;
         if (fill > 0) context.fill(x + 9, y + 33, x + 9 + fill, y + 37, color);
     }
 
@@ -299,7 +299,7 @@ public final class NexusClient implements ClientModInitializer {
             int x = screenWidth / 2 - 43;
             int y = client.getWindow().getScaledHeight() - 55;
             int width = client.textRenderer.getWidth(label) + 20;
-            int accent = count > 0 ? 0xFF55D6BE : 0xFFE86B78;
+            int accent = count > 0 ? accentColor() : 0xFFE86B78;
             context.fill(x, y, x + width, y + 22, 0xD8101724);
             context.fill(x, y, x + width, y + 2, accent);
             context.drawText(client.textRenderer, label, x + 10, y + 8, 0xFFE8EEF7, true);
@@ -333,7 +333,7 @@ public final class NexusClient implements ClientModInitializer {
         int centerX = client.getWindow().getScaledWidth() / 2;
         int y = client.getWindow().getScaledHeight() / 2 + 14;
         int left = centerX - 22;
-        int color = progress >= 0.99f ? 0xFF55D6BE : progress >= 0.65f ? 0xFFFFB65C : 0xFFE86B78;
+        int color = progress >= 0.99f ? accentColor() : progress >= 0.65f ? 0xFFFFB65C : 0xFFE86B78;
         context.fill(left - 2, y - 2, left + 46, y + 5, 0xB8101724);
         context.fill(left, y, left + 42, y + 3, 0xFF344154);
         int fill = Math.round(42 * progress);
@@ -346,7 +346,7 @@ public final class NexusClient implements ClientModInitializer {
     private static void renderCrosshairAccent(MinecraftClient client, DrawContext context) {
         int centerX = client.getWindow().getScaledWidth() / 2;
         int centerY = client.getWindow().getScaledHeight() / 2;
-        int color = 0xFF55D6BE;
+        int color = accentColor();
         // Thin outlined segments keep the accent readable over bright and dark scenes.
         context.fill(centerX - 1, centerY - 8, centerX + 1, centerY - 3, 0xD9000000);
         context.fill(centerX - 1, centerY + 3, centerX + 1, centerY + 8, 0xD9000000);
@@ -377,7 +377,7 @@ public final class NexusClient implements ClientModInitializer {
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
         String kyiv = ZonedDateTime.now(ZoneId.of("Europe/Kyiv")).format(DateTimeFormatter.ofPattern("HH:mm"));
         String moscow = ZonedDateTime.now(ZoneId.of("Europe/Moscow")).format(DateTimeFormatter.ofPattern("HH:mm"));
-        context.drawText(client.textRenderer, "NEXUS", x + 17, y + 12, 0xFF55D6BE, false);
+        context.drawText(client.textRenderer, "NEXUS", x + 17, y + 12, accentColor(), false);
         context.drawText(client.textRenderer, "FPS " + fps, x + 78, y + 12, 0xFFFFFFFF, false);
         context.drawText(client.textRenderer, "PING " + (ping < 0 ? "--" : ping + "ms"), x + 129, y + 12, 0xFFFFFFFF, false);
         context.drawText(client.textRenderer, "KYIV " + kyiv, x + 201, y + 7, 0xFFB9C7D9, false);
@@ -401,7 +401,7 @@ public final class NexusClient implements ClientModInitializer {
 
     private static void drawKey(MinecraftClient client, DrawContext context, String label,
             int x, int y, boolean pressed, int width) {
-        int background = pressed ? 0xFF55D6BE : 0xD9101724;
+        int background = pressed ? accentColor() : 0xD9101724;
         int foreground = pressed ? 0xFF101722 : 0xFFE8EEF7;
         context.fill(x, y, x + width, y + 26, background);
         context.fill(x, y, x + width, y + 1, pressed ? 0xFFB4FFF0 : 0xFF405067);
@@ -447,7 +447,7 @@ public final class NexusClient implements ClientModInitializer {
             int x = 8;
             int y = client.getWindow().getScaledHeight() - 54;
             float ratio = remaining / (float) maxDamage;
-            int color = ratio > 0.5f ? 0xFF55D6BE : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
+            int color = ratio > 0.5f ? accentColor() : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
             context.fill(x - 4, y - 4, x + 184, y + 17, 0xB8101724);
             context.drawText(client.textRenderer, itemName + "  " + remaining + " / " + maxDamage,
                 x, y, 0xFFE8EEF7, true);
@@ -476,7 +476,7 @@ public final class NexusClient implements ClientModInitializer {
                 int yy = y + row * 18;
                 context.fill(x - 5, yy - 3, screenWidth - 8, yy + 13, 0xB8101724);
                 context.drawText(client.textRenderer, label, x, yy, 0xFFE8EEF7, true);
-                int color = ratio > 0.5f ? 0xFF55D6BE : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
+                int color = ratio > 0.5f ? accentColor() : ratio > 0.2f ? 0xFFFFB65C : 0xFFE86B78;
                 context.fill(x, yy + 10, screenWidth - 14, yy + 12, 0xFF344154);
                 context.fill(x, yy + 10, x + Math.round(122 * ratio), yy + 12, color);
                 row++;
@@ -492,7 +492,7 @@ public final class NexusClient implements ClientModInitializer {
         int x = client.getWindow().getScaledWidth() - 76;
         int y = 8;
         context.fill(x - 8, y - 5, x + 66, y + 22, 0xB8101724);
-        context.fill(x - 8, y - 5, x + 66, y - 4, 0xFF55D6BE);
+        context.fill(x - 8, y - 5, x + 66, y - 4, accentColor());
         context.drawText(client.textRenderer, "FACING", x, y, 0xFF8494AA, false);
         int color = direction.equals("N") ? 0xFFFF777F : 0xFFE8EEF7;
         context.drawText(client.textRenderer, direction, x, y + 11, color, false);
@@ -506,7 +506,7 @@ public final class NexusClient implements ClientModInitializer {
         int food = client.player.getHungerManager().getFoodLevel();
         int armor = client.player.getArmor();
         context.fill(x - 4, y - 5, x + 278, y + 25, 0xB8101724);
-        context.fill(x - 4, y - 5, x + 278, y - 4, 0xFF55D6BE);
+        context.fill(x - 4, y - 5, x + 278, y - 4, accentColor());
         drawStatusMeter(client, context, "HP", String.format(java.util.Locale.ROOT, "%.0f", health),
             health / maxHealth, x, y, 0xFFE86B78);
         drawStatusMeter(client, context, "FOOD", Integer.toString(food),
@@ -780,7 +780,7 @@ public final class NexusClient implements ClientModInitializer {
             fill(context, left, top + 63, left + sidebarWidth, top + panelHeight, 0xFF101722);
             fill(context, left + sidebarWidth, top + 63, left + sidebarWidth + 1, top + panelHeight, 0xFF263448);
 
-            context.drawText(textRenderer, "N", left + 20, top + 16, 0xFF53D8C2, false);
+            context.drawText(textRenderer, "N", left + 20, top + 16, accentColor(), false);
             context.drawText(textRenderer, "NEXUS", left + 42, top + 13, 0xFFF1F5FA, false);
             context.drawText(textRenderer, "VISUAL CLIENT", left + 42, top + 29, 0xFF8293A9, false);
             context.drawText(textRenderer, "MINECRAFT 1.21.x  /  FABRIC", left + panelWidth - 178, top + 22, 0xFF8293A9, false);
@@ -796,18 +796,18 @@ public final class NexusClient implements ClientModInitializer {
                 if (active) fill(context, left + 9, y, left + sidebarWidth - 9, y + 34, 0xFF203B43);
                 else if (hover) fill(context, left + 9, y, left + sidebarWidth - 9, y + 34, 0xFF1A2635);
                 context.drawText(textRenderer, icons[group.ordinal()], left + 20, y + 11,
-                    active ? 0xFF53D8C2 : 0xFF8A9AB0, false);
+                    active ? accentColor() : 0xFF8A9AB0, false);
                 context.drawText(textRenderer, names[group.ordinal()], left + 43, y + 11,
                     active ? 0xFFEAFBF8 : 0xFF9BAABD, false);
                 String groupCount = activeModuleCount(group) + "/" + moduleCount(group);
-                int countColor = active ? 0xFFB8FFF0 : 0xFF687A90;
+                int countColor = active ? accentSoftColor() : 0xFF687A90;
                 context.drawText(textRenderer, groupCount, left + sidebarWidth - 38 - textRenderer.getWidth(groupCount) / 2,
                     y + 11, countColor, false);
-                if (active) fill(context, left + sidebarWidth - 13, y + 9, left + sidebarWidth - 10, y + 25, 0xFF53D8C2);
+                if (active) fill(context, left + sidebarWidth - 13, y + 9, left + sidebarWidth - 10, y + 25, accentColor());
             }
 
             fill(context, left + 14, top + panelHeight - 67, left + sidebarWidth - 14, top + panelHeight - 66, 0xFF263448);
-            context.drawText(textRenderer, "NEXUS CLIENT", left + 18, top + panelHeight - 52, 0xFF53D8C2, false);
+            context.drawText(textRenderer, "NEXUS CLIENT", left + 18, top + panelHeight - 52, accentColor(), false);
             context.drawText(textRenderer, "Visuals / Performance", left + 18, top + panelHeight - 37, 0xFF718198, false);
 
             int contentX = left + sidebarWidth + 20;
@@ -825,18 +825,18 @@ public final class NexusClient implements ClientModInitializer {
             fill(context, filterX, searchY, filterX + 88, searchY + 25,
                 activeOnly ? 0xFF203B43 : 0xFF192433);
             fill(context, filterX, searchY, filterX + 88, searchY + 1,
-                activeOnly ? 0xFF53D8C2 : 0xFF34465B);
+                activeOnly ? accentColor() : 0xFF34465B);
             context.drawText(textRenderer, activeOnly ? "●  ACTIVE" : "○  ALL", filterX + 10, searchY + 9,
-                activeOnly ? 0xFFB8FFF0 : 0xFF8A9AB0, false);
+                activeOnly ? accentSoftColor() : 0xFF8A9AB0, false);
             fill(context, searchX, searchY, contentRight, searchY + 25, searchFocused ? 0xFF263B48 : 0xFF192433);
-            fill(context, searchX, searchY, contentRight, searchY + 1, searchFocused ? 0xFF53D8C2 : 0xFF34465B);
+            fill(context, searchX, searchY, contentRight, searchY + 1, searchFocused ? accentColor() : 0xFF34465B);
             String shownQuery = searchQuery.length() > 18 ? searchQuery.substring(0, 18) + "…" : searchQuery;
             String searchLabel = searchQuery.isEmpty() ? "⌕  SEARCH MODULES" : "⌕  " + shownQuery;
             context.drawText(textRenderer, searchLabel, searchX + 9, searchY + 9,
                 searchQuery.isEmpty() ? 0xFF71849B : 0xFFEAFBF8, false);
             if (!searchQuery.isEmpty()) context.drawText(textRenderer, "×", contentRight - 15, searchY + 8, 0xFF9BAABD, false);
             if (searchFocused) fill(context, searchX + 8 + textRenderer.getWidth(searchLabel), searchY + 7,
-                searchX + 9 + textRenderer.getWidth(searchLabel), searchY + 18, 0xFF53D8C2);
+                searchX + 9 + textRenderer.getWidth(searchLabel), searchY + 18, accentColor());
             fill(context, contentX, top + 116, contentRight, top + 117, 0xFF263448);
             int columns = contentWidth >= 440 ? 2 : 1;
             int cardWidth = (contentWidth - (columns - 1) * 12) / columns;
@@ -876,14 +876,14 @@ public final class NexusClient implements ClientModInitializer {
                 fill(context, x, y, x + cardWidth, y + CARD_HEIGHT,
                     hover ? 0xFF202D3D : 0xFF171F2B);
                 fill(context, x, y, x + 3, y + CARD_HEIGHT,
-                    enabled ? 0xFF53D8C2 : 0xFF354357);
+                    enabled ? accentColor() : 0xFF354357);
                 context.drawText(textRenderer, module.label, x + 13, y + 13,
                     available ? 0xFFE6ECF4 : 0xFF78879A, false);
                 String description = moduleDescription(module);
                 context.drawText(textRenderer, description, x + 13, y + 27, 0xFF8798AD, false);
                 String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : state) : "UNAVAILABLE";
                 context.drawText(textRenderer, status, x + 13, y + 49,
-                    enabled ? 0xFF53D8C2 : 0xFF8292A7, false);
+                    enabled ? accentColor() : 0xFF8292A7, false);
                 if (module == OptionModule.COLOR_THEME) {
                     fill(context, x + cardWidth - 38, y + 25, x + cardWidth - 20, y + 43, accentColor());
                     fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, accentSoftColor());
