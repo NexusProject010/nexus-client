@@ -57,6 +57,11 @@ public final class NexusClient implements ClientModInitializer {
     private static int accentThemeIndex = 0;
     private static int hudPanelOpacityIndex = 2;
     private static int hudScaleIndex = 2;
+    private static int crosshairSizeIndex = 1;
+    private static final int[] CROSSHAIR_ARM = {5, 7, 9};
+    private static final int[] CROSSHAIR_GAP = {2, 3, 4};
+    private static final String[] CROSSHAIR_SIZE_LABELS = {"SMALL", "NORMAL", "LARGE"};
+    private static String crosshairSizeLabel() { return CROSSHAIR_SIZE_LABELS[Math.floorMod(crosshairSizeIndex, CROSSHAIR_SIZE_LABELS.length)]; }
     private static final int[] HUD_SCALE_PERCENT = {75, 85, 100, 115, 125};
     private static String hudScaleLabel() { return HUD_SCALE_PERCENT[Math.floorMod(hudScaleIndex, HUD_SCALE_PERCENT.length)] + "%"; }
     private static float hudScaleFactor() { return HUD_SCALE_PERCENT[Math.floorMod(hudScaleIndex, HUD_SCALE_PERCENT.length)] / 100.0f; }
@@ -104,6 +109,7 @@ public final class NexusClient implements ClientModInitializer {
             accentThemeIndex = Math.floorMod(Integer.parseInt(properties.getProperty("accentTheme", "0")), ACCENT_THEME_NAMES.length);
             hudPanelOpacityIndex = Math.floorMod(Integer.parseInt(properties.getProperty("hudPanelOpacity", "2")), HUD_PANEL_ALPHA.length);
             hudScaleIndex = Math.floorMod(Integer.parseInt(properties.getProperty("hudScale", "2")), HUD_SCALE_PERCENT.length);
+            crosshairSizeIndex = Math.floorMod(Integer.parseInt(properties.getProperty("crosshairSize", "1")), CROSSHAIR_ARM.length);
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -130,6 +136,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("accentTheme", Integer.toString(accentThemeIndex));
         properties.setProperty("hudPanelOpacity", Integer.toString(hudPanelOpacityIndex));
         properties.setProperty("hudScale", Integer.toString(hudScaleIndex));
+        properties.setProperty("crosshairSize", Integer.toString(crosshairSizeIndex));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -370,16 +377,20 @@ public final class NexusClient implements ClientModInitializer {
     private static void renderCrosshairAccent(MinecraftClient client, DrawContext context) {
         int centerX = client.getWindow().getScaledWidth() / 2;
         int centerY = client.getWindow().getScaledHeight() / 2;
+        int arm = CROSSHAIR_ARM[Math.floorMod(crosshairSizeIndex, CROSSHAIR_ARM.length)];
+        int gap = CROSSHAIR_GAP[Math.floorMod(crosshairSizeIndex, CROSSHAIR_GAP.length)];
         int color = accentColor();
-        // Thin outlined segments keep the accent readable over bright and dark scenes.
-        context.fill(centerX - 1, centerY - 8, centerX + 1, centerY - 3, 0xD9000000);
-        context.fill(centerX - 1, centerY + 3, centerX + 1, centerY + 8, 0xD9000000);
-        context.fill(centerX - 8, centerY - 1, centerX - 3, centerY + 1, 0xD9000000);
-        context.fill(centerX + 3, centerY - 1, centerX + 8, centerY + 1, 0xD9000000);
-        context.fill(centerX, centerY - 7, centerX + 1, centerY - 3, color);
-        context.fill(centerX, centerY + 3, centerX + 1, centerY + 7, color);
-        context.fill(centerX - 7, centerY, centerX - 3, centerY + 1, color);
-        context.fill(centerX + 3, centerY, centerX + 7, centerY + 1, color);
+        int thickness = crosshairSizeIndex == 0 ? 1 : 2;
+        int[][] segments = {
+            {centerX - thickness / 2, centerY - gap - arm, centerX + (thickness + 1) / 2, centerY - gap},
+            {centerX - thickness / 2, centerY + gap, centerX + (thickness + 1) / 2, centerY + gap + arm},
+            {centerX - gap - arm, centerY - thickness / 2, centerX - gap, centerY + (thickness + 1) / 2},
+            {centerX + gap, centerY - thickness / 2, centerX + gap + arm, centerY + (thickness + 1) / 2}
+        };
+        for (int[] segment : segments) {
+            context.fill(segment[0] - 1, segment[1] - 1, segment[2] + 1, segment[3] + 1, 0xD9000000);
+            context.fill(segment[0], segment[1], segment[2], segment[3], color);
+        }
         context.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, 0xFFFFFFFF);
     }
 
@@ -613,6 +624,7 @@ public final class NexusClient implements ClientModInitializer {
         DURABILITY_HUD("Armor Durability HUD", "", true, Group.HUD),
         HELD_ITEM_HUD("Held Item Durability HUD", "", true, Group.HUD),
         CROSSHAIR_ACCENT("Custom Crosshair Accent", "", true, Group.HUD),
+        CROSSHAIR_SIZE("Crosshair Size", "", true, Group.HUD),
         ATTACK_COOLDOWN_HUD("Attack Cooldown HUD", "", true, Group.HUD),
         LOW_HEALTH_WARNING("Low Health Warning", "", true, Group.HUD),
         TOTEM_COUNTER("Totem Counter HUD", "", true, Group.HUD),
@@ -659,7 +671,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == HUD_PANEL_OPACITY || this == HUD_SCALE || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == CROSSHAIR_SIZE || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == HUD_PANEL_OPACITY || this == HUD_SCALE || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -683,6 +695,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == DURABILITY_HUD) return durabilityHudEnabled ? "ON" : "OFF";
             if (this == HELD_ITEM_HUD) return heldItemHudEnabled ? "ON" : "OFF";
             if (this == CROSSHAIR_ACCENT) return crosshairAccentEnabled ? "ON" : "OFF";
+            if (this == CROSSHAIR_SIZE) return crosshairSizeLabel();
             if (this == ATTACK_COOLDOWN_HUD) return attackCooldownHudEnabled ? "ON" : "OFF";
             if (this == LOW_HEALTH_WARNING) return lowHealthWarningEnabled ? "ON" : "OFF";
             if (this == TOTEM_COUNTER) return totemCounterEnabled ? "ON" : "OFF";
@@ -717,6 +730,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == DURABILITY_HUD) { durabilityHudEnabled = !durabilityHudEnabled; saveConfig(); return; }
             if (this == HELD_ITEM_HUD) { heldItemHudEnabled = !heldItemHudEnabled; saveConfig(); return; }
             if (this == CROSSHAIR_ACCENT) { crosshairAccentEnabled = !crosshairAccentEnabled; saveConfig(); return; }
+            if (this == CROSSHAIR_SIZE) { crosshairSizeIndex = (crosshairSizeIndex + 1) % CROSSHAIR_ARM.length; saveConfig(); return; }
             if (this == ATTACK_COOLDOWN_HUD) { attackCooldownHudEnabled = !attackCooldownHudEnabled; saveConfig(); return; }
             if (this == LOW_HEALTH_WARNING) { lowHealthWarningEnabled = !lowHealthWarningEnabled; saveConfig(); return; }
             if (this == TOTEM_COUNTER) { totemCounterEnabled = !totemCounterEnabled; saveConfig(); return; }
@@ -900,7 +914,7 @@ public final class NexusClient implements ClientModInitializer {
                 if (y + CARD_HEIGHT < viewportTop || y > viewportBottom) continue;
                 boolean available = module.supported(MinecraftClient.getInstance());
                 String state = module.displayValue(MinecraftClient.getInstance());
-                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY || module == OptionModule.HUD_SCALE;
+                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY || module == OptionModule.HUD_SCALE || module == OptionModule.CROSSHAIR_SIZE;
                 boolean hover = mouseX >= x && mouseX <= x + cardWidth && mouseY >= y && mouseY <= y + CARD_HEIGHT
                     && mouseY >= viewportTop && mouseY <= viewportBottom;
                 fill(context, x, y, x + cardWidth, y + CARD_HEIGHT,
@@ -911,10 +925,10 @@ public final class NexusClient implements ClientModInitializer {
                     available ? 0xFFE6ECF4 : 0xFF78879A, false);
                 String description = moduleDescription(module);
                 context.drawText(textRenderer, description, x + 13, y + 27, 0xFF8798AD, false);
-                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : module == OptionModule.HUD_PANEL_OPACITY ? "OPACITY  ·  " + state : module == OptionModule.HUD_SCALE ? "SCALE  ·  " + state : state) : "UNAVAILABLE";
+                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : module == OptionModule.HUD_PANEL_OPACITY ? "OPACITY  ·  " + state : module == OptionModule.HUD_SCALE ? "SCALE  ·  " + state : module == OptionModule.CROSSHAIR_SIZE ? "SIZE  ·  " + state : state) : "UNAVAILABLE";
                 context.drawText(textRenderer, status, x + 13, y + 49,
                     enabled ? accentColor() : 0xFF8292A7, false);
-                if (module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY || module == OptionModule.HUD_SCALE) {
+                if (module == OptionModule.COLOR_THEME || module == OptionModule.HUD_PANEL_OPACITY || module == OptionModule.HUD_SCALE || module == OptionModule.CROSSHAIR_SIZE) {
                     fill(context, x + cardWidth - 38, y + 25, x + cardWidth - 20, y + 43, accentColor());
                     fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, module == OptionModule.COLOR_THEME ? accentSoftColor() : module == OptionModule.HUD_PANEL_OPACITY ? hudPanelBackgroundColor() : accentColor());
                 } else {
@@ -1056,6 +1070,7 @@ public final class NexusClient implements ClientModInitializer {
                 case DURABILITY_HUD -> "Tracks the durability of equipped armor.";
                 case HELD_ITEM_HUD -> "Tracks durability of your held tool.";
                 case CROSSHAIR_ACCENT -> "Adds a clean mint-colored crosshair.";
+                case CROSSHAIR_SIZE -> "Changes the custom crosshair arm length and spacing. Click to cycle Small, Normal and Large.";
                 case ATTACK_COOLDOWN_HUD -> "Shows attack recharge below the crosshair.";
                 case LOW_HEALTH_WARNING -> "Pulsing warning when health drops to three hearts.";
                 case TOTEM_COUNTER -> "Counts totems in your inventory and offhand.";
