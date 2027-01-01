@@ -428,11 +428,12 @@ public final class NexusClient implements ClientModInitializer {
 
     private static final class NexusMenu extends Screen {
         private Group selected = Group.WORLD;
-        private static final int W = 560;
-        private static final int H = 356;
-        private static final int SIDEBAR = 132;
-        private int left;
-        private int top;
+        private static final int W = 760;
+        private static final int H = 430;
+        private static final int SIDEBAR = 158;
+        private int left, top, panelWidth, panelHeight, sidebarWidth, scroll;
+        private static final int CARD_HEIGHT = 58;
+        private static final int CARD_GAP = 10;
 
         NexusMenu() {
             super(Text.literal("Nexus Client"));
@@ -440,73 +441,153 @@ public final class NexusClient implements ClientModInitializer {
 
         @Override
         protected void init() {
-            left = (width - W) / 2;
-            top = (height - H) / 2;
-
-            int navY = top + 78;
-            for (Group group : Group.values()) {
-                final Group choice = group;
-                int y = navY + group.ordinal() * 38;
-                addDrawableChild(ButtonWidget.builder(
-                        Text.literal((selected == group ? "●  " : "   ") + group.name()),
-                        button -> {
-                            selected = choice;
-                            clearAndInit();
-                        })
-                    .dimensions(left + 13, y, SIDEBAR - 25, 29)
-                    .build());
-            }
-
-            MinecraftClient client = MinecraftClient.getInstance();
-            List<OptionModule> visible = new ArrayList<>();
-            for (OptionModule module : OptionModule.values()) {
-                if (module.group == selected) visible.add(module);
-            }
-
-            int contentX = left + SIDEBAR + 18;
-            for (int i = 0; i < visible.size(); i++) {
-                OptionModule module = visible.get(i);
-                int column = i % 2;
-                int row = i / 2;
-                int x = contentX + column * 196;
-                int y = top + 82 + row * 48;
-                boolean available = module.supported(client);
-                String state = module.displayValue(client);
-                String label = available ? module.label + "  ·  " + state : module.label + "  ·  N/A";
-                ButtonWidget button = ButtonWidget.builder(Text.literal(label), b -> {
-                    module.toggle(MinecraftClient.getInstance());
-                    clearAndInit();
-                }).dimensions(x, y, 184, 42).build();
-                button.active = available;
-                addDrawableChild(button);
-            }
-
-            addDrawableChild(ButtonWidget.builder(Text.literal("Close  ×"), b -> close())
-                .dimensions(left + W - 92, top + H - 35, 78, 23)
-                .build());
+            panelWidth = Math.min(W, width - 32);
+            panelHeight = Math.min(H, height - 32);
+            left = (width - panelWidth) / 2;
+            top = (height - panelHeight) / 2;
+            sidebarWidth = Math.min(SIDEBAR, panelWidth / 4);
+            scroll = 0;
         }
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(0, 0, width, height, 0xB8000000);
-            context.fill(left - 1, top - 1, left + W + 1, top + H + 1, 0xFF55D6BE);
-            context.fill(left, top, left + W, top + H, 0xF0101520);
-            context.fill(left, top, left + W, top + 54, 0xFF171F2D);
-            context.fill(left, top + 53, left + W, top + 55, 0xFF55D6BE);
-            context.fill(left, top + 55, left + SIDEBAR, top + H, 0xFF121A27);
-            context.fill(left + SIDEBAR, top + 55, left + SIDEBAR + 1, top + H, 0xFF283447);
+            context.fill(0, 0, width, height, 0xA8000000);
+            fill(context, left - 1, top - 1, left + panelWidth + 1, top + panelHeight + 1, 0xFF273447);
+            fill(context, left, top, left + panelWidth, top + panelHeight, 0xF00D111B);
+            fill(context, left, top, left + panelWidth, top + 62, 0xFF111927);
+            fill(context, left, top + 61, left + panelWidth, top + 63, 0xFF53D8C2);
+            fill(context, left, top + 63, left + sidebarWidth, top + panelHeight, 0xFF101722);
+            fill(context, left + sidebarWidth, top + 63, left + sidebarWidth + 1, top + panelHeight, 0xFF263448);
 
-            context.drawText(textRenderer, "NEXUS", left + 18, top + 16, 0xFF55D6BE, false);
-            context.drawText(textRenderer, "VISUAL CLIENT  /  SETTINGS", left + 76, top + 18, 0xFFE8EEF7, false);
-            context.drawText(textRenderer, "FABRIC  /  1.21.x", left + W - 116, top + 18, 0xFF8494AA, false);
-            context.drawText(textRenderer, "MODULES", left + 17, top + 62, 0xFF8494AA, false);
-            context.drawText(textRenderer, "NEXUS CLIENT", left + 17, top + H - 52, 0xFF55D6BE, false);
-            context.drawText(textRenderer, "Visuals  /  Performance", left + 17, top + H - 39, 0xFF718198, false);
-            context.drawText(textRenderer, selected.name() + "  /  " + moduleCount(selected) + " OPTIONS",
-                left + SIDEBAR + 18, top + 65, 0xFFB9C7D9, false);
-            context.drawText(textRenderer, "Right Shift  ·  Open menu     G  ·  Fullbright",
-                left + SIDEBAR + 18, top + H - 24, 0xFF718198, false);
-            super.render(context, mouseX, mouseY, delta);
+            context.drawText(textRenderer, "N", left + 20, top + 16, 0xFF53D8C2, false);
+            context.drawText(textRenderer, "NEXUS", left + 42, top + 13, 0xFFF1F5FA, false);
+            context.drawText(textRenderer, "VISUAL CLIENT", left + 42, top + 29, 0xFF8293A9, false);
+            context.drawText(textRenderer, "MINECRAFT 1.21.x  /  FABRIC", left + panelWidth - 178, top + 22, 0xFF8293A9, false);
+
+            context.drawText(textRenderer, "LIBRARY", left + 18, top + 80, 0xFF73849A, false);
+            String[] names = {"WORLD", "CAMERA", "HUD", "QUALITY"};
+            String[] icons = {"◈", "◎", "▦", "✦"};
+            for (Group group : Group.values()) {
+                int y = top + 96 + group.ordinal() * 42;
+                boolean active = selected == group;
+                boolean hover = mouseX >= left + 10 && mouseX <= left + sidebarWidth - 10
+                    && mouseY >= y && mouseY <= y + 34;
+                if (active) fill(context, left + 9, y, left + sidebarWidth - 9, y + 34, 0xFF203B43);
+                else if (hover) fill(context, left + 9, y, left + sidebarWidth - 9, y + 34, 0xFF1A2635);
+                context.drawText(textRenderer, icons[group.ordinal()], left + 20, y + 11,
+                    active ? 0xFF53D8C2 : 0xFF8A9AB0, false);
+                context.drawText(textRenderer, names[group.ordinal()], left + 43, y + 11,
+                    active ? 0xFFEAFBF8 : 0xFF9BAABD, false);
+                if (active) fill(context, left + sidebarWidth - 13, y + 9, left + sidebarWidth - 10, y + 25, 0xFF53D8C2);
+            }
+
+            fill(context, left + 14, top + panelHeight - 67, left + sidebarWidth - 14, top + panelHeight - 66, 0xFF263448);
+            context.drawText(textRenderer, "NEXUS CLIENT", left + 18, top + panelHeight - 52, 0xFF53D8C2, false);
+            context.drawText(textRenderer, "Visuals / Performance", left + 18, top + panelHeight - 37, 0xFF718198, false);
+
+            int contentX = left + sidebarWidth + 20;
+            int contentRight = left + panelWidth - 18;
+            int contentWidth = contentRight - contentX;
+            context.drawText(textRenderer, selected.name(), contentX, top + 82, 0xFFF0F4FA, false);
+            context.drawText(textRenderer, moduleCount(selected) + " MODULES  ·  CLICK A CARD TO TOGGLE",
+                contentX, top + 98, 0xFF8192A8, false);
+            fill(context, contentX, top + 116, contentRight, top + 117, 0xFF263448);
+
+            List<OptionModule> visible = new ArrayList<>();
+            for (OptionModule module : OptionModule.values()) if (module.group == selected) visible.add(module);
+            int columns = contentWidth >= 440 ? 2 : 1;
+            int cardWidth = (contentWidth - (columns - 1) * 12) / columns;
+            int rows = (visible.size() + columns - 1) / columns;
+            int viewportTop = top + 128;
+            int viewportBottom = top + panelHeight - 43;
+            int maxScroll = Math.max(0, rows * (CARD_HEIGHT + CARD_GAP) - (viewportBottom - viewportTop));
+            scroll = Math.max(0, Math.min(scroll, maxScroll));
+
+            for (int i = 0; i < visible.size(); i++) {
+                OptionModule module = visible.get(i);
+                int column = i % columns;
+                int row = i / columns;
+                int x = contentX + column * (cardWidth + 12);
+                int y = viewportTop + row * (CARD_HEIGHT + CARD_GAP) - scroll;
+                if (y + CARD_HEIGHT < viewportTop || y > viewportBottom) continue;
+                boolean available = module.supported(MinecraftClient.getInstance());
+                String state = module.displayValue(MinecraftClient.getInstance());
+                boolean enabled = "ON".equals(state);
+                boolean hover = mouseX >= x && mouseX <= x + cardWidth && mouseY >= y && mouseY <= y + CARD_HEIGHT
+                    && mouseY >= viewportTop && mouseY <= viewportBottom;
+                fill(context, x, y, x + cardWidth, y + CARD_HEIGHT,
+                    hover ? 0xFF202D3D : 0xFF171F2B);
+                fill(context, x, y, x + 3, y + CARD_HEIGHT,
+                    enabled ? 0xFF53D8C2 : 0xFF354357);
+                context.drawText(textRenderer, module.label, x + 13, y + 13,
+                    available ? 0xFFE6ECF4 : 0xFF78879A, false);
+                String status = available ? state : "UNAVAILABLE";
+                context.drawText(textRenderer, status, x + 13, y + 34,
+                    enabled ? 0xFF53D8C2 : 0xFF8292A7, false);
+                int toggleX = x + cardWidth - 43;
+                int toggleY = y + 20;
+                fill(context, toggleX, toggleY, toggleX + 30, toggleY + 16,
+                    !available ? 0xFF303947 : enabled ? 0xFF286D63 : 0xFF344153);
+                fill(context, toggleX + (enabled ? 16 : 2), toggleY + 2,
+                    toggleX + (enabled ? 28 : 14), toggleY + 14,
+                    available && enabled ? 0xFFB8FFF0 : 0xFF9AA8B8);
+            }
+
+            fill(context, left + sidebarWidth + 16, top + panelHeight - 32,
+                left + panelWidth - 16, top + panelHeight - 31, 0xFF263448);
+            context.drawText(textRenderer, "RIGHT SHIFT  MENU     ·     G  FULLBRIGHT",
+                left + sidebarWidth + 20, top + panelHeight - 20, 0xFF718198, false);
+            context.drawText(textRenderer, "ESC  CLOSE", left + panelWidth - 88,
+                top + panelHeight - 20, 0xFF9AAABD, false);
+        }
+
+        private static void fill(DrawContext context, int x1, int y1, int x2, int y2, int color) {
+            context.fill(x1, y1, x2, y2, color);
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+            if (mouseX < left || mouseX > left + panelWidth || mouseY < top || mouseY > top + panelHeight) {
+                close();
+                return true;
+            }
+            if (mouseX < left + sidebarWidth && mouseY >= top + 96 && mouseY < top + 96 + Group.values().length * 42) {
+                int index = (int) ((mouseY - (top + 96)) / 42);
+                if (index >= 0 && index < Group.values().length) {
+                    selected = Group.values()[index];
+                    scroll = 0;
+                }
+                return true;
+            }
+            int contentX = left + sidebarWidth + 20;
+            int contentWidth = left + panelWidth - 18 - contentX;
+            int columns = contentWidth >= 440 ? 2 : 1;
+            int cardWidth = (contentWidth - (columns - 1) * 12) / columns;
+            int viewportTop = top + 128;
+            int viewportBottom = top + panelHeight - 43;
+            if (mouseY >= viewportTop && mouseY <= viewportBottom && mouseX >= contentX) {
+                List<OptionModule> visible = new ArrayList<>();
+                for (OptionModule module : OptionModule.values()) if (module.group == selected) visible.add(module);
+                int column = Math.min(columns - 1, Math.max(0, (int) ((mouseX - contentX) / (cardWidth + 12))));
+                int row = (int) ((mouseY - viewportTop + scroll) / (CARD_HEIGHT + CARD_GAP));
+                int index = row * columns + column;
+                if (index >= 0 && index < visible.size()) {
+                    OptionModule module = visible.get(index);
+                    if (module.supported(MinecraftClient.getInstance())) {
+                        module.toggle(MinecraftClient.getInstance());
+                    }
+                }
+                return true;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+            scroll -= (int) (verticalAmount * 36);
+            if (scroll < 0) scroll = 0;
+            return true;
         }
 
         private int moduleCount(Group group) {
