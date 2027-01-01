@@ -52,6 +52,16 @@ public final class NexusClient implements ClientModInitializer {
     private static boolean targetHudEnabled = true;
     private static boolean hitMarkerEnabled = true;
     private static boolean optimizationEnabled = false;
+    private static int accentThemeIndex = 0;
+    private static final String[] ACCENT_THEME_NAMES = {"MINT", "PURPLE", "BLUE", "ROSE", "ORANGE", "ICE"};
+    private static final int[] ACCENT_THEME_COLORS = {0xFF55D6BE, 0xFFB48CFF, 0xFF65A8FF, 0xFFFF7FA8, 0xFFFFAD66, 0xFFE8F0FF};
+    private static final int[] ACCENT_THEME_SOFT_COLORS = {0xFFB8FFF0, 0xFFE0CCFF, 0xFFD0E4FF, 0xFFFFD2E0, 0xFFFFE0C2, 0xFFFFFFFF};
+    private static final int[] ACCENT_THEME_DARK_COLORS = {0xFF286D63, 0xFF60418F, 0xFF315F9A, 0xFF8C405A, 0xFF925B2D, 0xFF657080};
+
+    private static int accentColor() { return ACCENT_THEME_COLORS[Math.floorMod(accentThemeIndex, ACCENT_THEME_COLORS.length)]; }
+    private static int accentSoftColor() { return ACCENT_THEME_SOFT_COLORS[Math.floorMod(accentThemeIndex, ACCENT_THEME_SOFT_COLORS.length)]; }
+    private static int accentDarkColor() { return ACCENT_THEME_DARK_COLORS[Math.floorMod(accentThemeIndex, ACCENT_THEME_DARK_COLORS.length)]; }
+    private static String accentThemeName() { return ACCENT_THEME_NAMES[Math.floorMod(accentThemeIndex, ACCENT_THEME_NAMES.length)]; }
     private static final Map<String, Object> optimizationOriginal = new LinkedHashMap<>();
 
     private static Path configPath() {
@@ -80,6 +90,7 @@ public final class NexusClient implements ClientModInitializer {
             lowDurabilityWarningEnabled = Boolean.parseBoolean(properties.getProperty("lowDurabilityWarning", "true"));
             targetHudEnabled = Boolean.parseBoolean(properties.getProperty("targetHud", "true"));
             hitMarkerEnabled = Boolean.parseBoolean(properties.getProperty("hitMarker", "true"));
+            accentThemeIndex = Math.floorMod(Integer.parseInt(properties.getProperty("accentTheme", "0")), ACCENT_THEME_NAMES.length);
         } catch (IOException exception) {
             LOGGER.warn("Could not load Nexus settings: {}", exception.toString());
         }
@@ -103,6 +114,7 @@ public final class NexusClient implements ClientModInitializer {
         properties.setProperty("lowDurabilityWarning", Boolean.toString(lowDurabilityWarningEnabled));
         properties.setProperty("targetHud", Boolean.toString(targetHudEnabled));
         properties.setProperty("hitMarker", Boolean.toString(hitMarkerEnabled));
+        properties.setProperty("accentTheme", Integer.toString(accentThemeIndex));
         Path path = configPath();
         try {
             Files.createDirectories(path.getParent());
@@ -581,6 +593,7 @@ public final class NexusClient implements ClientModInitializer {
         LOW_DURABILITY_WARNING("Low Durability Warning", "", true, Group.HUD),
         TARGET_HUD("Target HUD", "", true, Group.HUD),
         HIT_MARKER("Hit Marker", "", true, Group.HUD),
+        COLOR_THEME("Accent Color Theme", "", true, Group.QUALITY),
         OPTIMIZATION("Low-End PC Optimization", "", true, Group.QUALITY),
 
         ENTITY_SHADOWS("Entity Shadows", "getEntityShadows", false, Group.QUALITY),
@@ -618,7 +631,7 @@ public final class NexusClient implements ClientModInitializer {
         }
 
         boolean supported(MinecraftClient client) {
-            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == OPTIMIZATION) return true;
+            if (this == COORDINATES_HUD || this == STATUS_ISLAND || this == BIOME_HUD || this == PLAYER_STATUS_HUD || this == COMPASS_HUD || this == KEYSTROKES_HUD || this == EFFECTS_HUD || this == DURABILITY_HUD || this == HELD_ITEM_HUD || this == CROSSHAIR_ACCENT || this == ATTACK_COOLDOWN_HUD || this == LOW_HEALTH_WARNING || this == TOTEM_COUNTER || this == LOW_DURABILITY_WARNING || this == TARGET_HUD || this == HIT_MARKER || this == COLOR_THEME || this == OPTIMIZATION) return true;
             try {
                 Object option = option(client);
                 option.getClass().getMethod("getValue");
@@ -648,6 +661,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == LOW_DURABILITY_WARNING) return lowDurabilityWarningEnabled ? "ON" : "OFF";
             if (this == TARGET_HUD) return targetHudEnabled ? "ON" : "OFF";
             if (this == HIT_MARKER) return hitMarkerEnabled ? "ON" : "OFF";
+            if (this == COLOR_THEME) return accentThemeName();
             if (this == OPTIMIZATION) return optimizationEnabled ? "ON" : "OFF";
             try {
                 Object current = value(client);
@@ -679,6 +693,7 @@ public final class NexusClient implements ClientModInitializer {
             if (this == LOW_DURABILITY_WARNING) { lowDurabilityWarningEnabled = !lowDurabilityWarningEnabled; saveConfig(); return; }
             if (this == TARGET_HUD) { targetHudEnabled = !targetHudEnabled; saveConfig(); return; }
             if (this == HIT_MARKER) { hitMarkerEnabled = !hitMarkerEnabled; saveConfig(); return; }
+            if (this == COLOR_THEME) { accentThemeIndex = (accentThemeIndex + 1) % ACCENT_THEME_NAMES.length; saveConfig(); return; }
             if (this == OPTIMIZATION) { applyOptimization(client, !optimizationEnabled); return; }
             try {
                 Object option = option(client);
@@ -759,7 +774,7 @@ public final class NexusClient implements ClientModInitializer {
             fill(context, left - 1, top - 1, left + panelWidth + 1, top + panelHeight + 1, 0xFF273447);
             fill(context, left, top, left + panelWidth, top + panelHeight, 0xF00D111B);
             fill(context, left, top, left + panelWidth, top + 62, 0xFF111927);
-            fill(context, left, top + 61, left + panelWidth, top + 63, 0xFF53D8C2);
+            fill(context, left, top + 61, left + panelWidth, top + 63, accentColor());
             fill(context, left, top + 63, left + sidebarWidth, top + panelHeight, 0xFF101722);
             fill(context, left + sidebarWidth, top + 63, left + sidebarWidth + 1, top + panelHeight, 0xFF263448);
 
@@ -853,7 +868,7 @@ public final class NexusClient implements ClientModInitializer {
                 if (y + CARD_HEIGHT < viewportTop || y > viewportBottom) continue;
                 boolean available = module.supported(MinecraftClient.getInstance());
                 String state = module.displayValue(MinecraftClient.getInstance());
-                boolean enabled = "ON".equals(state);
+                boolean enabled = "ON".equals(state) || module == OptionModule.COLOR_THEME;
                 boolean hover = mouseX >= x && mouseX <= x + cardWidth && mouseY >= y && mouseY <= y + CARD_HEIGHT
                     && mouseY >= viewportTop && mouseY <= viewportBottom;
                 fill(context, x, y, x + cardWidth, y + CARD_HEIGHT,
@@ -864,9 +879,13 @@ public final class NexusClient implements ClientModInitializer {
                     available ? 0xFFE6ECF4 : 0xFF78879A, false);
                 String description = moduleDescription(module);
                 context.drawText(textRenderer, description, x + 13, y + 27, 0xFF8798AD, false);
-                String status = available ? state : "UNAVAILABLE";
+                String status = available ? (module == OptionModule.COLOR_THEME ? "COLOR  ·  " + state : state) : "UNAVAILABLE";
                 context.drawText(textRenderer, status, x + 13, y + 49,
                     enabled ? 0xFF53D8C2 : 0xFF8292A7, false);
+                if (module == OptionModule.COLOR_THEME) {
+                    fill(context, x + cardWidth - 38, y + 25, x + cardWidth - 20, y + 43, accentColor());
+                    fill(context, x + cardWidth - 36, y + 27, x + cardWidth - 22, y + 41, accentSoftColor());
+                }
                 int toggleX = x + cardWidth - 43;
                 int toggleY = y + 26;
                 fill(context, toggleX, toggleY, toggleX + 30, toggleY + 16,
