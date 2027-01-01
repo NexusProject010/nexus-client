@@ -58,14 +58,14 @@ The `feature/nexus-visual-rework` branch contains the current in-game visual cli
 - The menu shows live Minecraft option values and disables controls when a setting is unavailable in the running version.
 - A top-center status island displays FPS, network ping when available, and Kyiv / Moscow clocks.
 - A coordinate HUD displays the player's block position.
-- Coordinate HUD, status island, biome / dimension HUD, and player status HUD preferences are saved in `config/nexus-client.properties`.
-- The player status HUD draws compact live health, hunger, and armor meters along the lower-left edge.
+- Coordinate HUD, status island, biome / dimension HUD, player status HUD, and compass HUD preferences are saved in `config/nexus-client.properties`.
+- The player status HUD draws compact live health, hunger, and armor meters along the lower-left edge. The compass HUD shows the player's current cardinal direction.
 
 ### Available controls
 
 - **World:** gamma, view distance, entity distance, lightning flash visibility, darkness effect, entity outlines.
 - **Camera:** field of view, view bobbing, auto jump, distortion effect, damage tilt.
-- **HUD:** chat opacity, chat scale, text background opacity, GUI scale, toggle sprint, coordinates, status island, biome / dimension, and player health / food / armor meters.
+- **HUD:** chat opacity, chat scale, text background opacity, GUI scale, toggle sprint, coordinates, status island, biome / dimension, player health / food / armor meters, and compass direction.
 - **Quality:** entity shadows, enchantment glint speed and strength, biome blend, toggle sneak, low-end PC optimization, cloud render mode, particle quality, vertical sync, FPS limit, mipmap levels.
 
 The low-end optimization preset stores the previous values for the settings it changes and restores them when switched off. Option availability can vary between Minecraft versions.
