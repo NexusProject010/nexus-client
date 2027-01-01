@@ -95,3 +95,5 @@ These three HUD modules have individual persistent toggles in the HUD category. 
 - HUD panel opacity: the HUD category includes a `HUD Panel Opacity` selector with four transparency levels (50%, 63%, 75%, 88%). It applies to the custom HUD panel backgrounds and is saved in `config/nexus-client.properties`.
 
 - Global HUD scale: the HUD category includes a `HUD Scale` selector with five presets (75%, 85%, 100%, 115%, 125%). It scales all Nexus custom HUD visuals together around the screen center and persists in `config/nexus-client.properties`.
+
+- Custom crosshair size: the HUD category includes a `Crosshair Size` selector with Small, Normal and Large presets. It changes the arm length and spacing of the accent crosshair, persists in `config/nexus-client.properties`, and follows the selected accent palette.
